@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>訂閱費與海外手續費雲端管理儀表板</title>
+
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+    .dark input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- 左側：品牌與同步狀態 -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/30 shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">訂閱費與海外手續費管理</h1>
+              <button id="syncStatusBadge" type="button" class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                <span>📴 本機模式（點此設定 Firebase）</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 手機版右側：主題切換 -->
+          <div class="flex items-center gap-1.5 lg:hidden">
+            <button id="themeToggleMobile" type="button" aria-label="切換深淺色模式" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 中間：雙視角切換頁籤 -->
+        <div class="flex items-center overflow-x-auto pb-0.5 lg:pb-0">
+          <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80" role="tablist">
+            <button type="button" data-scope="personal" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">個人自付</button>
+            <button type="button" data-scope="all" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">全部含報帳</button>
+            <button type="button" data-scope="lab" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">僅研究室可報帳</button>
+          </div>
+        </div>
+
+        <!-- 右側：帳號登入 / 新增 / 主題 -->
+        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
+          <!-- Auth 區塊 -->
+          <div id="authSection" class="flex items-center gap-2">
+            <!-- 未登入按鈕 -->
+            <button id="googleLoginBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+              <span>Google 登入同步</span>
+            </button>
+
+            <!-- 已登入狀態 -->
+            <div id="userProfileBox" class="hidden items-center gap-2 pl-1.5 pr-2 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+              <img id="userAvatar" src="" alt="頭像" class="w-6 h-6 rounded-full object-cover bg-indigo-100" onerror="this.src='https://placehold.co/48x48/6366f1/ffffff?text=U'" />
+              <span id="userName" class="text-xs font-medium text-slate-700 dark:text-slate-200 max-w-[100px] truncate"></span>
+              <button id="googleLogoutBtn" type="button" class="text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:underline pl-1 border-l border-slate-300 dark:border-slate-600">登出</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="openAddPaymentBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors">
+              <span>＋ 記實付</span>
+            </button>
+            <button id="openAddSubBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/25 transition-colors">
+              <span>＋ 新增訂閱</span>
+            </button>
+            <button id="themeToggleDesktop" type="button" aria-label="切換深淺色模式" class="hidden lg:inline-flex p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主內容區 ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- 可展開設定列：海外手續費率與多幣別匯率 -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/40">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <label for="globalFxFeeRateInput" class="text-xs font-semibold text-slate-700 dark:text-slate-200">全域海外手續費率</label>
+            <div class="relative w-20">
+              <input id="globalFxFeeRateInput" type="number" step="0.1" min="0" max="15" class="w-full pl-2.5 pr-6 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white tabular-nums outline-none focus:ring-2 focus:ring-indigo-500/40" />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="includeEstFxFeeToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-indigo-600"></div>
+            <span class="text-xs font-medium text-slate-700 dark:text-slate-300">將預估海外手續費納入統計</span>
+          </label>
+        </div>
+
+        <button id="toggleFxPanelBtn" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+          <span>多幣別匯率設定 (TWD / USD / JPY / EUR / GBP)</span>
+          <svg id="fxChevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      </div>
+
+      <div id="fxPanelBody" class="hidden px-4 sm:px-5 py-3.5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 flex-1 min-w-[260px]">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-semibold text-slate-500 w-9">TWD</span>
+            <input type="number" value="1" disabled class="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 text-slate-400 tabular-nums" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="fxUSD" class="text-xs font-semibold text-slate-500 w-9">USD</label>
+            <input id="fxUSD" data-fx="USD" type="number" step="0.01" min="0.001" class="fx-input w-full px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="fxJPY" class="text-xs font-semibold text-slate-500 w-9">JPY</label>
+            <input id="fxJPY" data-fx="JPY" type="number" step="0.0001" min="0.0001" class="fx-input w-full px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="fxEUR" class="text-xs font-semibold text-slate-500 w-9">EUR</label>
+            <input id="fxEUR" data-fx="EUR" type="number" step="0.01" min="0.001" class="fx-input w-full px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="fxGBP" class="text-xs font-semibold text-slate-500 w-9">GBP</label>
+            <input id="fxGBP" data-fx="GBP" type="number" step="0.01" min="0.001" class="fx-input w-full px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+        </div>
+        <button id="fetchFxBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
+          <svg id="fetchFxSpinner" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>一鍵抓最新參考匯率</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4 張 KPI 指標卡 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">本月實際扣款 (TWD)</span>
+        <div class="mt-2.5 flex items-baseline gap-1">
+          <span class="text-sm text-slate-400">NT$</span>
+          <span id="kpiThisMonth" class="text-2xl sm:text-3xl font-bold tabular-nums text-slate-900 dark:text-white">0</span>
+        </div>
+        <p id="kpiThisMonthSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">已登錄實付 NT$0</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">月均攤總成本 (TWD)</span>
+        <div class="mt-2.5 flex items-baseline gap-1">
+          <span class="text-sm text-slate-400">NT$</span>
+          <span id="kpiMonthlyAvg" class="text-2xl sm:text-3xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">0</span>
+        </div>
+        <p id="kpiMonthlyAvgSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">基礎 NT$0 + 預估手續費 NT$0</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">全年預估總支出 (TWD)</span>
+        <div class="mt-2.5 flex items-baseline gap-1">
+          <span class="text-sm text-slate-400">NT$</span>
+          <span id="kpiYearlyEst" class="text-2xl sm:text-3xl font-bold tabular-nums text-slate-900 dark:text-white">0</span>
+        </div>
+        <p id="kpiActiveCount" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">計入 0 筆啟用中訂閱</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">7 天內即將扣款</span>
+        <div class="mt-2.5 flex items-baseline gap-1.5">
+          <span id="kpiDueSoon" class="text-2xl sm:text-3xl font-bold tabular-nums text-rose-600 dark:text-rose-400">0</span>
+          <span class="text-sm text-slate-400">筆</span>
+        </div>
+        <p id="kpiDueSoonSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">近期無即將到期項目</p>
+      </div>
+    </section>
+
+    <!-- 空資料歡迎引導卡片（當總訂閱數為 0 時顯示） -->
+    <section id="emptyWelcomeCard" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-8 sm:p-10 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+      </div>
+      <div class="max-w-md mx-auto space-y-1.5">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">歡迎使用訂閱費雲端管理儀表板</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">目前尚未建立任何訂閱項目。此版本不含任何個人預設資料，你可以直接匯入個人備份 JSON，或手動新增第一筆訂閱。</p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <label class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer transition-colors">
+          <span>📥 匯入個人資料 JSON</span>
+          <input id="welcomeImportInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <button id="welcomeAddSubBtn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+          <span>＋ 新增第一筆訂閱</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 三個主要功能分頁導覽 -->
+    <div id="mainTabsContainer" class="space-y-5">
+      <div class="border-b border-slate-200 dark:border-slate-800 flex items-center gap-6 overflow-x-auto">
+        <button type="button" data-main-tab="subs" class="main-tab pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-2">
+          <span>1. 訂閱清單</span>
+          <span id="tabSubsCount" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200/80 dark:bg-slate-800 tabular-nums">0</span>
+        </button>
+        <button type="button" data-main-tab="payments" class="main-tab pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-2">
+          <span>2. 每期實付帳單紀錄</span>
+          <span id="tabPaymentsCount" class="px-2 py-0.5 text-[11px] rounded-full bg-slate-200/80 dark:bg-slate-800 tabular-nums">0</span>
+        </button>
+        <button type="button" data-main-tab="charts" class="main-tab pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">
+          3. 統計與現金流圖表
+        </button>
+      </div>
+
+      <!-- ==================== TAB 1: 訂閱清單 ==================== -->
+      <section id="panelSubs" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-1">
+            <div class="relative flex-1 sm:max-w-xs">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="subSearchInput" type="text" placeholder="搜尋名稱、卡片或備註..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </div>
+            <select id="subCategoryFilter" class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 outline-none">
+              <option value="all">全部分類</option>
+            </select>
+            <select id="subSortSelect" class="px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 outline-none">
+              <option value="monthly-desc">月均攤：由高到低</option>
+              <option value="monthly-asc">月均攤：由低到高</option>
+              <option value="next-asc">下次扣款：由近到遠</option>
+              <option value="name-asc">名稱：A → Z</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 桌面版表格 -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-4">服務名稱 / 標籤</th>
+                <th class="py-3 px-3 text-right">原幣金額與週期</th>
+                <th class="py-3 px-3">預估海外手續費</th>
+                <th class="py-3 px-3 text-right">月均攤 (TWD)</th>
+                <th class="py-3 px-3">起始日（行內修改）</th>
+                <th class="py-3 px-3">下次扣款 / 倒數</th>
+                <th class="py-3 px-4 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="subTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- 手機版卡片清單 -->
+        <div id="subMobileList" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800/80"></div>
+
+        <div id="subEmptyFilterState" class="hidden py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          目前篩選條件下沒有符合的訂閱項目
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 每期實付帳單紀錄 ==================== -->
+      <section id="panelPayments" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <span class="text-xs text-slate-500 dark:text-slate-400">已登錄實付筆數</span>
+            <div id="paySumCount" class="mt-1 text-2xl font-bold tabular-nums">0 筆</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <span class="text-xs text-slate-500 dark:text-slate-400">累計實付總額 (TWD)</span>
+            <div id="paySumTotal" class="mt-1 text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">NT$ 0</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <span class="text-xs text-slate-500 dark:text-slate-400">累計已付海外手續費總額</span>
+            <div id="paySumFxFee" class="mt-1 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">NT$ 0</div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-sm sm:text-base font-semibold">歷史實付帳單明細</h2>
+            <button id="openAddPaymentBtn2" type="button" class="px-3.5 py-1.5 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">＋ 新增實付紀錄</button>
+          </div>
+
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <th class="py-3 px-4">扣款日期</th>
+                  <th class="py-3 px-3">訂閱服務 / 備註</th>
+                  <th class="py-3 px-3 text-right">實付本金 (TWD)</th>
+                  <th class="py-3 px-3 text-right">實付手續費 / 費率</th>
+                  <th class="py-3 px-3 text-right">實付總額</th>
+                  <th class="py-3 px-3">與預估差額</th>
+                  <th class="py-3 px-4 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="payTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm"></tbody>
+            </table>
+          </div>
+
+          <div id="payMobileList" class="md:hidden divide-y divide-slate-100 dark:divide-slate-800/80"></div>
+
+          <div id="payEmptyState" class="hidden py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+            尚無實付帳單紀錄，可於訂閱清單點擊「＋記實付」快速登錄。
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 統計與現金流圖表 ==================== -->
+      <section id="panelCharts" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-semibold">分類月均攤佔比</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">僅計入啟用中 (active) 訂閱</p>
+          </div>
+          <div class="flex-1 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-5">
+            <div class="relative w-44 h-44 shrink-0">
+              <canvas id="categoryChart"></canvas>
+            </div>
+            <div id="categoryLegend" class="w-full space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-base font-semibold">未來 12 個月預估現金流</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">堆疊顯示「基礎費用」與「預估海外手續費」</p>
+          </div>
+          <div class="relative flex-1 min-h-[240px] w-full">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== 底部工具列 ==================== -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-semibold">資料備份與行事曆匯出</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">登入 Google 後會自動即時同步至雲端；亦可隨時匯出 JSON / CSV / .ics 留存。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3 py-2 text-xs font-medium rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer transition-colors">
+            <span>📥 匯入 JSON</span>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="exportJsonBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">匯出 JSON 備份</button>
+          <button id="exportCsvBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">匯出 CSV (Excel)</button>
+          <button id="exportIcsBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">匯出 .ics 行事曆</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: Firebase 設定 ==================== -->
+  <div id="fbConfigModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold">Firebase 雲端同步設定</h3>
+        <button type="button" data-close-modal="fbConfigModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          請貼上從 Firebase Console 取得的 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">firebaseConfig</code> JSON 物件（此設定僅儲存於你目前的瀏覽器，不會上傳至任何第三方）。若部署至 GitHub Pages，建議直接貼進程式碼最上方的 <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">FIREBASE_CONFIG</code>。
+        </p>
+        <textarea id="fbConfigTextarea" rows="7" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app",
+  "storageBucket": "your-app.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}' class="w-full p-3 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/40"></textarea>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="clearFbConfigBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">清除設定（切回本機模式）</button>
+          <div class="flex gap-2">
+            <button type="button" data-close-modal="fbConfigModal" class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700">取消</button>
+            <button id="saveFbConfigBtn" type="button" class="px-4 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">儲存並連線</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: 新增 / 編輯訂閱 ==================== -->
+  <div id="subModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-xl rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="subModalTitle" class="text-base font-bold">新增訂閱項目</h3>
+        <button type="button" data-close-modal="subModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <form id="subForm" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="subId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">服務名稱 *</label>
+            <input id="subName" type="text" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">分類</label>
+            <select id="subCategory" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+              <option value="雲端空間">雲端空間</option>
+              <option value="雲端與軟體">雲端與軟體</option>
+              <option value="影音串流">影音串流</option>
+              <option value="AI 與生產力">AI 與生產力</option>
+              <option value="生活購物">生活購物</option>
+              <option value="遊戲娛樂">遊戲娛樂</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">歸屬</label>
+            <select id="subOwner" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+              <option value="personal">個人 (personal)</option>
+              <option value="lab">研究室 (lab)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">狀態</label>
+            <select id="subStatus" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+              <option value="active">啟用中 (active)</option>
+              <option value="paused">暫停 (paused)</option>
+              <option value="cancelled">已退訂 (cancelled)</option>
+            </select>
+          </div>
+          <div class="col-span-2 sm:col-span-1 flex items-end pb-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium">
+              <input id="subReimbursable" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>可報帳 (reimbursable)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">幣別</label>
+            <select id="subCurrency" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+              <option value="TWD">TWD</option>
+              <option value="USD">USD</option>
+              <option value="JPY">JPY</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">原幣基礎費 *</label>
+            <input id="subBaseAmount" type="number" step="any" min="0" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">計費週期 (月數) *</label>
+            <input id="subCycleMonths" type="number" min="1" max="120" value="1" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+          <div>
+            <label class="block text-xs font-medium mb-1">海外手續費預估模式</label>
+            <select id="subFxFeeMode" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
+              <option value="none">無（國內消費）</option>
+              <option value="global">套用全域預設費率</option>
+              <option value="custom">自訂費率 (%)</option>
+              <option value="avg_actual">依歷史實付平均估算</option>
+            </select>
+          </div>
+          <div id="subCustomFxWrap" class="hidden">
+            <label class="block text-xs font-medium mb-1">自訂手續費率 (%)</label>
+            <input id="subCustomFxRate" type="number" step="0.1" min="0" max="15" value="1.5" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">起始日（可留空）</label>
+            <input id="subStartDate" type="date" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">付款卡片 / 方式</label>
+            <input id="subPaymentMethod" type="text" placeholder="如：中信 *1234" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium mb-1">退訂 / 管理連結</label>
+          <input id="subCancelUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium mb-1">備註</label>
+          <input id="subNote" type="text" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="subModal" class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700">取消</button>
+          <button type="submit" class="px-5 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">儲存訂閱</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: 新增實付帳單 ==================== -->
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold">記錄每期實付帳單</h3>
+        <button type="button" data-close-modal="paymentModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <form id="paymentForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium mb-1">對應訂閱服務 *</label>
+          <select id="paySubId" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">扣款日期 *</label>
+            <input id="payDate" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">清算匯率（選填）</label>
+            <input id="payFxRateUsed" type="number" step="0.0001" placeholder="例：32.45" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium mb-1">實付台幣本金 *</label>
+            <input id="payBilledBaseTwd" type="number" step="any" min="0" required class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-amber-700 dark:text-amber-300 mb-1">實付海外手續費 *</label>
+            <input id="payActualFxFeeTwd" type="number" step="any" min="0" value="0" required class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/30 tabular-nums outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium mb-1">備註</label>
+          <input id="payNote" type="text" placeholder="卡片帳單說明..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="paymentModal" class="px-4 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700">取消</button>
+          <button type="submit" class="px-5 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">儲存紀錄</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: 通用確認彈窗 ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold">確認操作</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700">取消</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 容器 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- ==================== Firebase v11 Modular SDK 與核心邏輯 ==================== -->
+  <script type="module">
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    /**
+     * ========================================================================
+     * 【部署設定區】
+     * 若要部署至 GitHub Pages，請將 Firebase Console 提供的設定貼在下方。
+     * 留空時，網頁會自動嘗試讀取 localStorage('sub_tracker_fb_config')，
+     * 若皆未設定則自動降級為純本機模式運行，不會報錯。
+     * ========================================================================
+     */
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyB-exPJSHJ1K6puqXJWt0J6u7JFLViZ8as",
+      authDomain: "sub-tracker-be5c4.firebaseapp.com",
+      projectId: "sub-tracker-be5c4",
+      storageBucket: "sub-tracker-be5c4.firebasestorage.app",
+      messagingSenderId: "1043907000401",
+      appId: "1:1043907000401:web:69e98add9ac9fcad8ba070"
+    };
+
+    const LS_FB_CONFIG_KEY = "sub_tracker_fb_config";
+    const LS_DATA_KEY = "sub_tracker_local_data_v2";
+    const LS_THEME_KEY = "sub_tracker_theme";
+
+    const DEFAULT_SETTINGS = {
+      globalFxFeeRate: 1.5,
+      includeEstFxFee: true,
+      exchangeRates: { TWD: 1, USD: 32.5, JPY: 0.215, EUR: 34.5, GBP: 41.2 },
+    };
+
+    const CHART_PALETTE = [
+      "#6366f1", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#14b8a6", "#64748b"
+    ];
+
+    // 應用程式狀態（預設無任何個人資料）
+    const state = {
+      settings: structuredClone(DEFAULT_SETTINGS),
+      subscriptions: [],
+      payments: [],
+      ui: {
+        scope: "personal", // personal | all | lab
+        mainTab: "subs",   // subs | payments | charts
+        search: "",
+        category: "all",
+        sort: "monthly-desc",
+      },
+      fb: {
+        app: null,
+        auth: null,
+        db: null,
+        user: null,
+        unsubSnapshot: null,
+        isConfigured: false,
+        syncText: "📴 本機模式（點此設定 Firebase）",
+      },
+    };
+
+    let categoryChart = null;
+    let cashflowChart = null;
+    let confirmCallback = null;
+
+    // ------------------------------------------------------------------------
+    // Firebase 初始化與雲端同步
+    // ------------------------------------------------------------------------
+    function getEffectiveFirebaseConfig() {
+      if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
+        return FIREBASE_CONFIG;
+      }
+      try {
+        const raw = localStorage.getItem(LS_FB_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        }
+      } catch (e) {
+        console.warn("讀取本機 Firebase 設定失敗", e);
+      }
+      return null;
+    }
+
+    function updateSyncBadge(text, style = "neutral") {
+      state.fb.syncText = text;
+      const badge = document.getElementById("syncStatusBadge");
+      badge.textContent = text;
+      const styles = {
+        neutral: "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
+        syncing: "bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300",
+        synced: "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300",
+        error: "bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300",
+      };
+      badge.className = `mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full transition-colors cursor-pointer ${styles[style] || styles.neutral}`;
+    }
+
+    async function initFirebase() {
+      // 清理舊連線
+      if (state.fb.unsubSnapshot) {
+        state.fb.unsubSnapshot();
+        state.fb.unsubSnapshot = null;
+      }
+      if (state.fb.app) {
+        try { await deleteApp(state.fb.app); } catch (_) {}
+        state.fb.app = null;
+        state.fb.auth = null;
+        state.fb.db = null;
+        state.fb.user = null;
+      }
+
+      const config = getEffectiveFirebaseConfig();
+      const loginBtn = document.getElementById("googleLoginBtn");
+      const profileBox = document.getElementById("userProfileBox");
+
+      if (!config) {
+        state.fb.isConfigured = false;
+        loginBtn.classList.add("hidden");
+        profileBox.classList.add("hidden");
+        updateSyncBadge("📴 本機模式（點此設定 Firebase）", "neutral");
+        return;
+      }
+
+      try {
+        state.fb.app = initializeApp(config);
+        state.fb.auth = getAuth(state.fb.app);
+        state.fb.db = getFirestore(state.fb.app);
+        state.fb.isConfigured = true;
+        updateSyncBadge("☁️ Firebase 已就緒（尚未登入）", "neutral");
+
+        onAuthStateChanged(state.fb.auth, (user) => {
+          state.fb.user = user;
+          if (user) {
+            loginBtn.classList.add("hidden");
+            profileBox.classList.remove("hidden");
+            profileBox.classList.add("flex");
+            document.getElementById("userAvatar").src = user.photoURL || "";
+            document.getElementById("userName").textContent = user.displayName || user.email || "使用者";
+            subscribeToCloudData(user.uid);
+          } else {
+            if (state.fb.unsubSnapshot) {
+              state.fb.unsubSnapshot();
+              state.fb.unsubSnapshot = null;
+            }
+            loginBtn.classList.remove("hidden");
+            profileBox.classList.add("hidden");
+            profileBox.classList.remove("flex");
+            updateSyncBadge("☁️ 未登入（目前使用本機暫存）", "neutral");
+          }
+        });
+      } catch (err) {
+        console.error("Firebase 初始化失敗：", err);
+        state.fb.isConfigured = false;
+        updateSyncBadge("⚠️ Firebase 設定有誤（點此修正）", "error");
+        showToast("Firebase 設定無效，已降級為本機模式", "error");
+      }
+    }
+
+    function subscribeToCloudData(uid) {
+      updateSyncBadge("🔄 連線雲端同步中...", "syncing");
+      const docRef = doc(state.fb.db, "users", uid, "appData", "main");
+      let firstLoad = true;
+
+      state.fb.unsubSnapshot = onSnapshot(
+        docRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            state.settings = mergeSettings(data.settings);
+            state.subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
+            state.payments = Array.isArray(data.payments) ? data.payments : [];
+            saveLocalOnly();
+            renderAll();
+            updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
+          } else if (firstLoad) {
+            // 雲端尚無資料，檢查本機是否有資料
+            if (state.subscriptions.length > 0 || state.payments.length > 0) {
+              openConfirmModal(
+                "將本機資料上傳至雲端？",
+                `偵測到你的雲端目前是空的，但本機已有 ${state.subscriptions.length} 筆訂閱與 ${state.payments.length} 筆實付紀錄。要立即上傳至你的雲端帳號嗎？`,
+                () => persistData()
+              );
+            }
+            updateSyncBadge("☁️ 雲端已連線（尚無資料）", "synced");
+          }
+          firstLoad = false;
+        },
+        (err) => {
+          console.error("Firestore 監聽失敗：", err);
+          updateSyncBadge("⚠️ 雲端權限錯誤", "error");
+          showToast("無法讀取雲端資料，請確認 Firestore 安全規則是否正確設定", "error");
+        }
+      );
+    }
+
+    async function handleGoogleLogin() {
+      if (!state.fb.auth) {
+        openFbConfigModal();
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(state.fb.auth, provider);
+        showToast("Google 登入成功！", "success");
+      } catch (err) {
+        console.error("Google 登入失敗：", err);
+        if (err.code === "auth/unauthorized-domain") {
+          showToast(`網域未授權：請到 Firebase Authentication → Settings → Authorized domains 加入「${window.location.hostname}」`, "error");
+        } else if (err.code === "auth/popup-blocked") {
+          showToast("登入視窗被瀏覽器阻擋，請允許此網站顯示彈出視窗後重試", "warning");
+        } else if (err.code !== "auth/popup-closed-by-user") {
+          showToast(`登入失敗：${err.message}`, "error");
+        }
+      }
+    }
+
+    async function handleGoogleLogout() {
+      if (!state.fb.auth) return;
+      await signOut(state.fb.auth);
+      showToast("已登出 Google 帳號", "info");
+    }
+
+    // ------------------------------------------------------------------------
+    // 資料讀寫（本機 + 雲端自動同步）
+    // ------------------------------------------------------------------------
+    function mergeSettings(incoming) {
+      return {
+        ...structuredClone(DEFAULT_SETTINGS),
+        ...(incoming || {}),
+        exchangeRates: {
+          ...DEFAULT_SETTINGS.exchangeRates,
+          ...(incoming?.exchangeRates || {}),
+        },
+      };
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(LS_DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.settings = mergeSettings(parsed.settings);
+          state.subscriptions = Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [];
+          state.payments = Array.isArray(parsed.payments) ? parsed.payments : [];
+        }
+      } catch (e) {
+        console.warn("讀取本機資料失敗", e);
+      }
+    }
+
+    function saveLocalOnly() {
+      try {
+        localStorage.setItem(
+          LS_DATA_KEY,
+          JSON.stringify({
+            version: 2,
+            settings: state.settings,
+            subscriptions: state.subscriptions,
+            payments: state.payments,
+          })
+        );
+      } catch (e) {
+        showToast("本機儲存失敗", "error");
+      }
+    }
+
+    async function persistData() {
+      saveLocalOnly();
+      if (state.fb.user && state.fb.db) {
+        updateSyncBadge("🔄 同步中...", "syncing");
+        try {
+          const docRef = doc(state.fb.db, "users", state.fb.user.uid, "appData", "main");
+          await setDoc(docRef, {
+            version: 2,
+            settings: state.settings,
+            subscriptions: state.subscriptions,
+            payments: state.payments,
+            updatedAt: new Date().toISOString(),
+          });
+          updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
+        } catch (err) {
+          console.error("寫入 Firestore 失敗：", err);
+          updateSyncBadge("⚠️ 同步失敗（已暫存本機）", "error");
+          showToast("雲端同步失敗，請檢查網路或 Firestore 安全規則", "error");
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // 金額、手續費與日期計算
+    // ------------------------------------------------------------------------
+    function getRate(currency) {
+      return Number(state.settings.exchangeRates[currency]) || 1;
+    }
+
+    function calcSub(sub) {
+      const baseTwd = (Number(sub.baseAmount) || 0) * getRate(sub.currency);
+      let rawFxFeeTwd = 0;
+      let fxLabel = "無";
+
+      if (sub.fxFeeMode === "global") {
+        const r = Number(state.settings.globalFxFeeRate) || 0;
+        rawFxFeeTwd = baseTwd * (r / 100);
+        fxLabel = `≈ NT$${formatNum(Math.round(rawFxFeeTwd))} (${r}%)`;
+      } else if (sub.fxFeeMode === "custom") {
+        const r = Number(sub.customFxRate) || 0;
+        rawFxFeeTwd = baseTwd * (r / 100);
+        fxLabel = `≈ NT$${formatNum(Math.round(rawFxFeeTwd))} (${r}% 自訂)`;
+      } else if (sub.fxFeeMode === "avg_actual") {
+        const logs = state.payments.filter((p) => p.subscriptionId === sub.id);
+        if (logs.length > 0) {
+          rawFxFeeTwd = logs.reduce((acc, p) => acc + (Number(p.actualFxFeeTwd) || 0), 0) / logs.length;
+          fxLabel = `歷史均攤 ≈ NT$${formatNum(Math.round(rawFxFeeTwd))}`;
+        } else {
+          const r = Number(state.settings.globalFxFeeRate) || 0;
+          rawFxFeeTwd = baseTwd * (r / 100);
+          fxLabel = `≈ NT$${formatNum(Math.round(rawFxFeeTwd))} (無實付，暫用 ${r}%)`;
+        }
+      }
+
+      const includedFxFeeTwd = state.settings.includeEstFxFee ? rawFxFeeTwd : 0;
+      const periodTotalTwd = baseTwd + includedFxFeeTwd;
+      const months = Math.max(1, Number(sub.cycleMonths) || 1);
+
+      return {
+        baseTwd,
+        rawFxFeeTwd,
+        includedFxFeeTwd,
+        periodTotalTwd,
+        monthlyBaseTwd: baseTwd / months,
+        monthlyFxFeeTwd: includedFxFeeTwd / months,
+        monthlyTotalTwd: periodTotalTwd / months,
+        fxLabel,
+      };
+    }
+
+    function parseYMD(str) {
+      if (!str) return null;
+      const p = str.split("-").map(Number);
+      if (p.length !== 3 || p.some(isNaN)) return null;
+      return new Date(p[0], p[1] - 1, p[2]);
+    }
+
+    function formatYMD(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatTimeHMS(d) {
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+    }
+
+    function addMonthsSafe(dateObj, add) {
+      const targetM = dateObj.getMonth() + add;
+      const y = dateObj.getFullYear() + Math.floor(targetM / 12);
+      const m = ((targetM % 12) + 12) % 12;
+      const maxD = new Date(y, m + 1, 0).getDate();
+      return new Date(y, m, Math.min(dateObj.getDate(), maxD));
+    }
+
+    function getNextBilling(sub) {
+      if (!sub.startDate || sub.status !== "active") return { date: null, dateStr: "", daysLeft: null };
+      const start = parseYMD(sub.startDate);
+      if (!start) return { date: null, dateStr: "", daysLeft: null };
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const cycle = Math.max(1, Number(sub.cycleMonths) || 1);
+
+      let next = new Date(start.getTime());
+      let step = 0;
+      while (next < today && step < 500) {
+        step++;
+        next = addMonthsSafe(start, cycle * step);
+      }
+      const daysLeft = Math.round((next.getTime() - today.getTime()) / 86400000);
+      return { date: next, dateStr: formatYMD(next), daysLeft };
+    }
+
+    function getScopedSubs() {
+      return state.subscriptions.filter((s) => {
+        if (state.ui.scope === "personal") return !s.reimbursable;
+        if (state.ui.scope === "lab") return !!s.reimbursable;
+        return true;
+      });
+    }
+
+    function getScopedPayments() {
+      const subIds = new Set(getScopedSubs().map((s) => s.id));
+      return state.payments.filter((p) => !p.subscriptionId || subIds.has(p.subscriptionId));
+    }
+
+    function formatCycle(m) {
+      const map = { 1: "每月", 3: "每季", 6: "半年", 12: "一年", 24: "兩年", 36: "三年" };
+      return map[m] || `每 ${m} 月`;
+    }
+
+    function formatNum(n, dec = 0) {
+      return Number(n || 0).toLocaleString("zh-TW", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ------------------------------------------------------------------------
+    // UI 渲染
+    // ------------------------------------------------------------------------
+    function renderAll() {
+      syncControls();
+      renderKPIs();
+
+      const hasAny = state.subscriptions.length > 0;
+      document.getElementById("emptyWelcomeCard").classList.toggle("hidden", hasAny);
+      document.getElementById("mainTabsContainer").classList.toggle("hidden", !hasAny);
+
+      if (hasAny) {
+        populateCategoryFilter();
+        renderSubsList();
+        renderPaymentsList();
+        if (state.ui.mainTab === "charts") renderCharts();
+      }
+    }
+
+    function syncControls() {
+      document.querySelectorAll(".scope-tab").forEach((btn) => {
+        const active = btn.dataset.scope === state.ui.scope;
+        btn.className = active
+          ? "scope-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
+          : "scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200";
+      });
+
+      document.querySelectorAll(".main-tab").forEach((btn) => {
+        const active = btn.dataset.mainTab === state.ui.mainTab;
+        btn.className = active
+          ? "main-tab pb-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 transition-colors whitespace-nowrap flex items-center gap-2"
+          : "main-tab pb-3 text-sm font-medium border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors whitespace-nowrap flex items-center gap-2";
+      });
+
+      document.getElementById("panelSubs").classList.toggle("hidden", state.ui.mainTab !== "subs");
+      document.getElementById("panelPayments").classList.toggle("hidden", state.ui.mainTab !== "payments");
+      document.getElementById("panelCharts").classList.toggle("hidden", state.ui.mainTab !== "charts");
+
+      document.getElementById("globalFxFeeRateInput").value = state.settings.globalFxFeeRate;
+      document.getElementById("includeEstFxFeeToggle").checked = state.settings.includeEstFxFee;
+      ["USD", "JPY", "EUR", "GBP"].forEach((c) => {
+        const el = document.getElementById(`fx${c}`);
+        if (el) el.value = state.settings.exchangeRates[c];
+      });
+
+      document.getElementById("tabSubsCount").textContent = getScopedSubs().length;
+      document.getElementById("tabPaymentsCount").textContent = getScopedPayments().length;
+    }
+
+    function renderKPIs() {
+      const activeSubs = getScopedSubs().filter((s) => s.status === "active");
+      const now = new Date();
+      const thisYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+      let monthlyBase = 0;
+      let monthlyFx = 0;
+      let estThisMonth = 0;
+      let dueSoon = 0;
+
+      activeSubs.forEach((s) => {
+        const c = calcSub(s);
+        monthlyBase += c.monthlyBaseTwd;
+        monthlyFx += c.monthlyFxFeeTwd;
+
+        const next = getNextBilling(s);
+        if (s.cycleMonths === 1 || (next.dateStr && next.dateStr.startsWith(thisYM))) {
+          estThisMonth += c.periodTotalTwd;
+        }
+        if (next.daysLeft !== null && next.daysLeft >= 0 && next.daysLeft <= 7) {
+          dueSoon++;
+        }
+      });
+
+      const loggedThisMonth = getScopedPayments()
+        .filter((p) => (p.paidDate || "").startsWith(thisYM))
+        .reduce((acc, p) => acc + (Number(p.billedBaseTwd) || 0) + (Number(p.actualFxFeeTwd) || 0), 0);
+
+      const monthlyTotal = monthlyBase + monthlyFx;
+      document.getElementById("kpiThisMonth").textContent = formatNum(Math.round(estThisMonth));
+      document.getElementById("kpiThisMonthSub").textContent = `本月已登錄實付 NT$${formatNum(Math.round(loggedThisMonth))}`;
+      document.getElementById("kpiMonthlyAvg").textContent = formatNum(monthlyTotal, 1);
+      document.getElementById("kpiMonthlyAvgSub").textContent = `基礎 NT$${formatNum(monthlyBase, 1)} + 預估手續費 NT$${formatNum(monthlyFx, 1)}`;
+      document.getElementById("kpiYearlyEst").textContent = formatNum(Math.round(monthlyTotal * 12));
+      document.getElementById("kpiActiveCount").textContent = `計入 ${activeSubs.length} 筆啟用中訂閱`;
+      document.getElementById("kpiDueSoon").textContent = dueSoon;
+      document.getElementById("kpiDueSoonSub").textContent = dueSoon > 0 ? "請留意帳戶餘額或退訂期限" : "近期無即將到期項目";
+    }
+
+    function populateCategoryFilter() {
+      const sel = document.getElementById("subCategoryFilter");
+      const cats = [...new Set(state.subscriptions.map((s) => s.category))].sort();
+      sel.innerHTML = `<option value="all">全部分類</option>` + cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      sel.value = cats.includes(state.ui.category) ? state.ui.category : "all";
+    }
+
+    function renderSubsList() {
+      let list = getScopedSubs();
+      if (state.ui.category !== "all") list = list.filter((s) => s.category === state.ui.category);
+      const q = state.ui.search.trim().toLowerCase();
+      if (q) {
+        list = list.filter((s) =>
+          s.name.toLowerCase().includes(q) ||
+          (s.note || "").toLowerCase().includes(q) ||
+          (s.paymentMethod || "").toLowerCase().includes(q)
+        );
+      }
+
+      list = [...list].sort((a, b) => {
+        if (state.ui.sort === "monthly-desc") return calcSub(b).monthlyTotalTwd - calcSub(a).monthlyTotalTwd;
+        if (state.ui.sort === "monthly-asc") return calcSub(a).monthlyTotalTwd - calcSub(b).monthlyTotalTwd;
+        if (state.ui.sort === "name-asc") return a.name.localeCompare(b.name, "zh-Hant");
+        if (state.ui.sort === "next-asc") {
+          const da = getNextBilling(a).daysLeft ?? 999999;
+          const db = getNextBilling(b).daysLeft ?? 999999;
+          return da - db;
+        }
+        return 0;
+      });
+
+      const tbody = document.getElementById("subTableBody");
+      const mobileList = document.getElementById("subMobileList");
+      const emptyEl = document.getElementById("subEmptyFilterState");
+
+      if (list.length === 0) {
+        tbody.innerHTML = "";
+        mobileList.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+
+      // 桌面版表格
+      tbody.innerHTML = list.map((s) => {
+        const c = calcSub(s);
+        const next = getNextBilling(s);
+        const isFx = s.fxFeeMode !== "none";
+        const badges = [
+          `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(s.category)}</span>`,
+          s.reimbursable ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">可報帳</span>` : "",
+          isFx ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">海外浮動</span>` : "",
+          s.status !== "active" ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300">${s.status === "paused" ? "暫停" : "已退訂"}</span>` : "",
+        ].join("");
+
+        let nextHtml = `<span class="text-xs text-slate-400">待補起始日</span>`;
+        if (s.status !== "active") {
+          nextHtml = `<span class="text-xs text-slate-400">—</span>`;
+        } else if (next.date) {
+          const urgent = next.daysLeft <= 7;
+          const cls = urgent ? "bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 font-bold" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300";
+          nextHtml = `<div class="text-xs tabular-nums">${next.dateStr}</div><span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] tabular-nums ${cls}">${next.daysLeft === 0 ? "今天扣款" : `${next.daysLeft} 天後`}</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${s.status !== "active" ? "opacity-60" : ""}">
+            <td class="py-3.5 px-4 max-w-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(s.name)}</span>
+                ${badges}
+              </div>
+              ${s.note ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(s.note)}</p>` : ""}
+              ${s.paymentMethod ? `<p class="text-[10px] text-slate-400 mt-0.5">卡片：${escapeHtml(s.paymentMethod)}</p>` : ""}
+            </td>
+            <td class="py-3.5 px-3 text-right whitespace-nowrap tabular-nums">
+              <div class="text-xs font-semibold">${s.currency} ${formatNum(s.baseAmount, s.currency === "TWD" ? 0 : 2)}</div>
+              <div class="text-[10px] text-slate-400">${formatCycle(s.cycleMonths)}</div>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap text-xs tabular-nums ${isFx ? "text-amber-600 dark:text-amber-400 font-medium" : "text-slate-400"}">
+              ${escapeHtml(c.fxLabel)}
+            </td>
+            <td class="py-3.5 px-3 text-right whitespace-nowrap font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+              NT$ ${formatNum(c.monthlyTotalTwd, 1)}
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <input type="date" value="${escapeHtml(s.startDate || "")}" data-inline-date="${s.id}" class="px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">${nextHtml}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-sub-action="pay" data-id="${s.id}" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100">＋記實付</button>
+                <button type="button" data-sub-action="edit" data-id="${s.id}" class="px-2 py-1 text-[11px] font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">編輯</button>
+                <button type="button" data-sub-action="delete" data-id="${s.id}" class="px-2 py-1 text-[11px] font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">刪除</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      // 手機版卡片清單
+      mobileList.innerHTML = list.map((s) => {
+        const c = calcSub(s);
+        const next = getNextBilling(s);
+        const isFx = s.fxFeeMode !== "none";
+        return `
+          <div class="p-4 space-y-2.5 ${s.status !== "active" ? "opacity-60" : ""}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-semibold text-sm">${escapeHtml(s.name)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800">${escapeHtml(s.category)}</span>
+                  ${s.reimbursable ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">可報帳</span>` : ""}
+                  ${isFx ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">海外浮動</span>` : ""}
+                </div>
+                <p class="text-xs text-slate-500 mt-1 tabular-nums">${s.currency} ${formatNum(s.baseAmount)} / ${formatCycle(s.cycleMonths)} · ${escapeHtml(c.fxLabel)}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">NT$${formatNum(c.monthlyTotalTwd, 1)}</div>
+                <div class="text-[10px] text-slate-400">月均攤</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-400">起始日</span>
+                <input type="date" value="${escapeHtml(s.startDate || "")}" data-inline-date="${s.id}" class="px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 tabular-nums" />
+              </div>
+              ${next.date ? `<span class="text-[11px] font-semibold tabular-nums ${next.daysLeft <= 7 ? "text-rose-600" : "text-slate-500"}">${next.daysLeft} 天後扣款</span>` : ""}
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" data-sub-action="pay" data-id="${s.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">＋記實付</button>
+              <button type="button" data-sub-action="edit" data-id="${s.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700">編輯</button>
+              <button type="button" data-sub-action="delete" data-id="${s.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg text-rose-600">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPaymentsList() {
+      const list = [...getScopedPayments()].sort((a, b) => (b.paidDate || "").localeCompare(a.paidDate || ""));
+      const subMap = new Map(state.subscriptions.map((s) => [s.id, s]));
+
+      const sumTotal = list.reduce((acc, p) => acc + (Number(p.billedBaseTwd) || 0) + (Number(p.actualFxFeeTwd) || 0), 0);
+      const sumFx = list.reduce((acc, p) => acc + (Number(p.actualFxFeeTwd) || 0), 0);
+
+      document.getElementById("paySumCount").textContent = `${list.length} 筆`;
+      document.getElementById("paySumTotal").textContent = `NT$ ${formatNum(Math.round(sumTotal))}`;
+      document.getElementById("paySumFxFee").textContent = `NT$ ${formatNum(Math.round(sumFx))}`;
+
+      const tbody = document.getElementById("payTableBody");
+      const mobileList = document.getElementById("payMobileList");
+      const emptyEl = document.getElementById("payEmptyState");
+
+      if (list.length === 0) {
+        tbody.innerHTML = "";
+        mobileList.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+      emptyEl.classList.add("hidden");
+
+      const buildRowData = (p) => {
+        const sub = subMap.get(p.subscriptionId);
+        const base = Number(p.billedBaseTwd) || 0;
+        const fee = Number(p.actualFxFeeTwd) || 0;
+        const total = base + fee;
+        const rate = base > 0 ? (fee / base) * 100 : 0;
+        const estTotal = sub ? calcSub(sub).periodTotalTwd : total;
+        const diff = Math.round(total - estTotal);
+        return { base, fee, total, rate, diff };
+      };
+
+      tbody.innerHTML = list.map((p) => {
+        const { base, fee, total, rate, diff } = buildRowData(p);
+        const diffHtml = diff === 0
+          ? `<span class="text-xs text-slate-400">無差異</span>`
+          : diff > 0
+          ? `<span class="text-xs font-semibold text-rose-600 tabular-nums">+NT$${formatNum(diff)}</span>`
+          : `<span class="text-xs font-semibold text-emerald-600 tabular-nums">-NT$${formatNum(Math.abs(diff))}</span>`;
+        return `
+          <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+            <td class="py-3 px-4 text-xs tabular-nums">${escapeHtml(p.paidDate)}</td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-xs sm:text-sm">${escapeHtml(p.subscriptionName)}</div>
+              ${p.note ? `<div class="text-[11px] text-slate-400">${escapeHtml(p.note)}</div>` : ""}
+            </td>
+            <td class="py-3 px-3 text-right text-xs tabular-nums">NT$ ${formatNum(base)}</td>
+            <td class="py-3 px-3 text-right text-xs tabular-nums">
+              <span class="font-semibold text-amber-600 dark:text-amber-400">NT$ ${formatNum(fee)}</span>
+              <span class="text-[10px] text-slate-400 block">${rate.toFixed(2)}%</span>
+            </td>
+            <td class="py-3 px-3 text-right text-xs font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">NT$ ${formatNum(total)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${diffHtml}</td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" data-pay-delete="${p.id}" class="text-xs text-rose-600 hover:underline">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      mobileList.innerHTML = list.map((p) => {
+        const { base, fee, total, rate } = buildRowData(p);
+        return `
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs text-slate-400 tabular-nums">${escapeHtml(p.paidDate)}</div>
+              <div class="font-semibold text-sm">${escapeHtml(p.subscriptionName)}</div>
+              <div class="text-xs text-slate-500 tabular-nums">本金 NT$${formatNum(base)} + 手續費 NT$${formatNum(fee)} (${rate.toFixed(2)}%)</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">NT$${formatNum(total)}</div>
+              <button type="button" data-pay-delete="${p.id}" class="mt-1 text-xs text-rose-600">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains("dark");
+      const textColor = isDark ? "#cbd5e1" : "#475569";
+      const gridColor = isDark ? "rgba(51, 65, 85, 0.5)" : "rgba(226, 232, 240, 0.8)";
+      const subs = getScopedSubs().filter((s) => s.status === "active");
+
+      // 1. 分類佔比甜甜圈圖
+      const catMap = {};
+      let totalMonthly = 0;
+      subs.forEach((s) => {
+        const m = calcSub(s).monthlyTotalTwd;
+        catMap[s.category] = (catMap[s.category] || 0) + m;
+        totalMonthly += m;
+      });
+      const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const labels = entries.map(([k]) => k);
+      const values = entries.map(([, v]) => Number(v.toFixed(1)));
+      const colors = labels.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]);
+
+      if (categoryChart) categoryChart.destroy();
+      categoryChart = new Chart(document.getElementById("categoryChart").getContext("2d"), {
+        type: "doughnut",
+        data: {
+          labels: labels.length ? labels : ["無資料"],
+          datasets: [{ data: values.length ? values : [1], backgroundColor: values.length ? colors : ["#cbd5e1"], borderWidth: 0 }],
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false } } },
+      });
+
+      document.getElementById("categoryLegend").innerHTML = entries.length
+        ? entries.map(([cat, val], i) => {
+            const pct = totalMonthly > 0 ? ((val / totalMonthly) * 100).toFixed(1) : "0.0";
+            return `<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${colors[i]}"></span><span>${escapeHtml(cat)}</span></div><span class="font-semibold tabular-nums">NT$${formatNum(val, 1)} (${pct}%)</span></div>`;
+          }).join("")
+        : `<p class="text-slate-400">尚無啟用中訂閱</p>`;
+
+      // 2. 未來 12 個月堆疊長條圖
+      const now = new Date();
+      const baseY = now.getFullYear();
+      const baseM = now.getMonth();
+      const mLabels = [];
+      const mBase = new Array(12).fill(0);
+      const mFx = new Array(12).fill(0);
+
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(baseY, baseM + i, 1);
+        mLabels.push(`${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}`);
+      }
+
+      subs.forEach((s) => {
+        const c = calcSub(s);
+        if (s.cycleMonths === 1) {
+          for (let i = 0; i < 12; i++) {
+            mBase[i] += c.baseTwd;
+            mFx[i] += c.includedFxFeeTwd;
+          }
+        } else if (s.startDate) {
+          const next = getNextBilling(s);
+          if (next.date) {
+            let cur = new Date(next.date.getTime());
+            const endWin = new Date(baseY, baseM + 12, 0);
+            let step = 0;
+            while (cur <= endWin && step < 24) {
+              const idx = (cur.getFullYear() - baseY) * 12 + (cur.getMonth() - baseM);
+              if (idx >= 0 && idx < 12) {
+                mBase[idx] += c.baseTwd;
+                mFx[idx] += c.includedFxFeeTwd;
+              }
+              step++;
+              cur = addMonthsSafe(next.date, s.cycleMonths * step);
+            }
+          }
+        }
+      });
+
+      if (cashflowChart) cashflowChart.destroy();
+      cashflowChart = new Chart(document.getElementById("cashflowChart").getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: mLabels,
+          datasets: [
+            { label: "基礎費用 (NT$)", data: mBase.map(Math.round), backgroundColor: "#6366f1", maxBarThickness: 26 },
+            { label: "預估海外手續費 (NT$)", data: mFx.map(Math.round), backgroundColor: "#f59e0b", maxBarThickness: 26 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor, font: { size: 11 } } } },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+            y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, font: { size: 11 } } },
+          },
+        },
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // 匯率、匯入 / 匯出與 Modal 工具
+    // ------------------------------------------------------------------------
+    async function fetchLiveRates() {
+      const spinner = document.getElementById("fetchFxSpinner");
+      spinner.classList.add("animate-spin");
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/TWD");
+        const data = await res.json();
+        if (data.result !== "success") throw new Error("API error");
+        ["USD", "JPY", "EUR", "GBP"].forEach((code) => {
+          if (data.rates[code] > 0) {
+            const inv = 1 / data.rates[code];
+            state.settings.exchangeRates[code] = code === "JPY" ? Number(inv.toFixed(4)) : Number(inv.toFixed(2));
+          }
+        });
+        await persistData();
+        renderAll();
+        showToast("已更新最新參考匯率", "success");
+      } catch (e) {
+        showToast("抓取匯率失敗，請稍後再試", "warning");
+      } finally {
+        spinner.classList.remove("animate-spin");
+      }
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function handleImportJson(file) {
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.subscriptions)) throw new Error("格式錯誤");
+          state.settings = mergeSettings(data.settings);
+          state.subscriptions = data.subscriptions;
+          state.payments = Array.isArray(data.payments) ? data.payments : [];
+          await persistData();
+          renderAll();
+          showToast(`成功匯入 ${state.subscriptions.length} 筆訂閱與 ${state.payments.length} 筆實付紀錄`, "success");
+        } catch (err) {
+          showToast("匯入失敗：JSON 格式不符", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportJson() {
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        subscriptions: state.subscriptions,
+        payments: state.payments,
+      };
+      downloadFile(JSON.stringify(payload, null, 2), `subscriptions_backup_${formatYMD(new Date())}.json`, "application/json");
+      showToast("已匯出 JSON 備份", "success");
+    }
+
+    function exportCsv() {
+      const headers = ["服務名稱", "分類", "歸屬", "可報帳", "狀態", "幣別", "原幣基礎費", "週期(月)", "手續費模式", "月均攤(TWD)", "起始日", "下次扣款日", "付款方式", "備註"];
+      const rows = state.subscriptions.map((s) => {
+        const c = calcSub(s);
+        const next = getNextBilling(s);
+        return [
+          s.name, s.category, s.owner, s.reimbursable ? "是" : "否", s.status,
+          s.currency, s.baseAmount, s.cycleMonths, s.fxFeeMode,
+          c.monthlyTotalTwd.toFixed(1), s.startDate || "", next.dateStr || "", s.paymentMethod || "", s.note || ""
+        ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+      });
+      const csv = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+      downloadFile(csv, `subscriptions_${formatYMD(new Date())}.csv`, "text/csv;charset=utf-8");
+      showToast("已匯出 CSV (含 UTF-8 BOM)", "success");
+    }
+
+    function exportIcs() {
+      const subs = getScopedSubs().filter((s) => s.status === "active" && s.startDate);
+      if (subs.length === 0) {
+        showToast("請先為至少一筆啟用中訂閱填寫「起始日」", "warning");
+        return;
+      }
+      const events = subs.map((s) => {
+        const next = getNextBilling(s);
+        if (!next.date) return null;
+        const ymd = next.dateStr.replace(/-/g, "");
+        const total = Math.round(calcSub(s).periodTotalTwd);
+        return [
+          "BEGIN:VEVENT",
+          `UID:${s.id}@sub-tracker-cloud`,
+          `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`,
+          `DTSTART;VALUE=DATE:${ymd}`,
+          `RRULE:FREQ=MONTHLY;INTERVAL=${Math.max(1, Number(s.cycleMonths) || 1)}`,
+          `SUMMARY:${s.reimbursable ? "[可報帳] " : ""}${s.name} 扣款約 NT$${formatNum(total)}`,
+          `DESCRIPTION:週期：${formatCycle(s.cycleMonths)}\\n備註：${s.note || "無"}`,
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${s.name} 即將扣款`,
+          `TRIGGER:-P${s.cycleMonths >= 6 ? 7 : 3}D`,
+          "END:VALARM",
+          "END:VEVENT",
+        ].join("\r\n");
+      }).filter(Boolean);
+
+      const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SubTrackerCloud//TW//EN", ...events, "END:VCALENDAR"].join("\r\n");
+      downloadFile(ics, `subscriptions_${formatYMD(new Date())}.ics`, "text/calendar;charset=utf-8");
+      showToast(`已匯出 ${events.length} 筆行事曆提醒`, "success");
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function openFbConfigModal() {
+      const current = getEffectiveFirebaseConfig();
+      document.getElementById("fbConfigTextarea").value = current ? JSON.stringify(current, null, 2) : "";
+      openModal("fbConfigModal");
+    }
+
+    function openSubModal(sub = null) {
+      document.getElementById("subForm").reset();
+      if (sub) {
+        document.getElementById("subModalTitle").textContent = "編輯訂閱項目";
+        document.getElementById("subId").value = sub.id;
+        document.getElementById("subName").value = sub.name;
+        document.getElementById("subCategory").value = sub.category;
+        document.getElementById("subOwner").value = sub.owner || "personal";
+        document.getElementById("subStatus").value = sub.status || "active";
+        document.getElementById("subReimbursable").checked = !!sub.reimbursable;
+        document.getElementById("subCurrency").value = sub.currency || "TWD";
+        document.getElementById("subBaseAmount").value = sub.baseAmount;
+        document.getElementById("subCycleMonths").value = sub.cycleMonths || 1;
+        document.getElementById("subFxFeeMode").value = sub.fxFeeMode || "none";
+        document.getElementById("subCustomFxRate").value = sub.customFxRate ?? 1.5;
+        document.getElementById("subStartDate").value = sub.startDate || "";
+        document.getElementById("subPaymentMethod").value = sub.paymentMethod || "";
+        document.getElementById("subCancelUrl").value = sub.cancelUrl || "";
+        document.getElementById("subNote").value = sub.note || "";
+      } else {
+        document.getElementById("subModalTitle").textContent = "新增訂閱項目";
+        document.getElementById("subId").value = "";
+        document.getElementById("subOwner").value = state.ui.scope === "lab" ? "lab" : "personal";
+        document.getElementById("subReimbursable").checked = state.ui.scope === "lab";
+      }
+      document.getElementById("subCustomFxWrap").classList.toggle("hidden", document.getElementById("subFxFeeMode").value !== "custom");
+      openModal("subModal");
+    }
+
+    function openPaymentModal(prefillSubId = null) {
+      if (state.subscriptions.length === 0) {
+        showToast("請先新增至少一筆訂閱項目", "warning");
+        return;
+      }
+      const sel = document.getElementById("paySubId");
+      sel.innerHTML = state.subscriptions.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+      document.getElementById("paymentForm").reset();
+      sel.value = prefillSubId || state.subscriptions[0].id;
+      document.getElementById("payDate").value = formatYMD(new Date());
+      const sub = state.subscriptions.find((s) => s.id === sel.value);
+      if (sub) {
+        const c = calcSub(sub);
+        document.getElementById("payBilledBaseTwd").value = Math.round(c.baseTwd);
+        document.getElementById("payActualFxFeeTwd").value = Math.round(c.rawFxFeeTwd);
+      }
+      openModal("paymentModal");
+    }
+
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      confirmCallback = onOk;
+      openModal("confirmModal");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const cls = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        warning: "bg-amber-500 text-white",
+        info: "bg-slate-800 dark:bg-slate-700 text-white",
+      }[type] || "bg-slate-800 text-white";
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium leading-relaxed transition-all duration-300 translate-y-2 opacity-0 ${cls}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove("translate-y-2", "opacity-0"));
+      setTimeout(() => {
+        el.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => el.remove(), 300);
+      }, 4000);
+    }
+
+    // ------------------------------------------------------------------------
+    // 主題與事件綁定
+    // ------------------------------------------------------------------------
+    function applyTheme() {
+      const saved = localStorage.getItem(LS_THEME_KEY);
+      const isDark = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", isDark);
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+      localStorage.setItem(LS_THEME_KEY, next);
+      applyTheme();
+      if (state.ui.mainTab === "charts") renderCharts();
+    }
+
+    function bindEvents() {
+      document.getElementById("themeToggleDesktop").addEventListener("click", toggleTheme);
+      document.getElementById("themeToggleMobile").addEventListener("click", toggleTheme);
+
+      document.getElementById("syncStatusBadge").addEventListener("click", openFbConfigModal);
+      document.getElementById("googleLoginBtn").addEventListener("click", handleGoogleLogin);
+      document.getElementById("googleLogoutBtn").addEventListener("click", handleGoogleLogout);
+
+      document.getElementById("saveFbConfigBtn").addEventListener("click", async () => {
+        try {
+          const parsed = JSON.parse(document.getElementById("fbConfigTextarea").value.trim());
+          if (!parsed.apiKey || !parsed.projectId) throw new Error("缺少 apiKey 或 projectId");
+          localStorage.setItem(LS_FB_CONFIG_KEY, JSON.stringify(parsed));
+          closeModal("fbConfigModal");
+          await initFirebase();
+          showToast("Firebase 設定已儲存，請點擊 Google 登入開始同步", "success");
+        } catch (e) {
+          showToast("JSON 格式不正確或缺少必要欄位 (apiKey / projectId)", "error");
+        }
+      });
+
+      document.getElementById("clearFbConfigBtn").addEventListener("click", async () => {
+        localStorage.removeItem(LS_FB_CONFIG_KEY);
+        closeModal("fbConfigModal");
+        await initFirebase();
+        showToast("已清除瀏覽器 Firebase 設定", "info");
+      });
+
+      document.querySelectorAll(".scope-tab").forEach((b) => b.addEventListener("click", () => {
+        state.ui.scope = b.dataset.scope;
+        renderAll();
+      }));
+
+      document.querySelectorAll(".main-tab").forEach((b) => b.addEventListener("click", () => {
+        state.ui.mainTab = b.dataset.mainTab;
+        syncControls();
+        if (state.ui.mainTab === "charts") renderCharts();
+      }));
+
+      document.getElementById("toggleFxPanelBtn").addEventListener("click", () => {
+        document.getElementById("fxPanelBody").classList.toggle("hidden");
+        document.getElementById("fxChevron").classList.toggle("rotate-180");
+      });
+
+      document.getElementById("globalFxFeeRateInput").addEventListener("change", (e) => {
+        const v = Number(e.target.value);
+        if (!isNaN(v) && v >= 0) {
+          state.settings.globalFxFeeRate = v;
+          persistData();
+          renderAll();
+        }
+      });
+
+      document.getElementById("includeEstFxFeeToggle").addEventListener("change", (e) => {
+        state.settings.includeEstFxFee = e.target.checked;
+        persistData();
+        renderAll();
+      });
+
+      document.querySelectorAll(".fx-input").forEach((inp) => inp.addEventListener("change", (e) => {
+        const v = Number(e.target.value);
+        if (v > 0) {
+          state.settings.exchangeRates[e.target.dataset.fx] = v;
+          persistData();
+          renderAll();
+        }
+      }));
+
+      document.getElementById("fetchFxBtn").addEventListener("click", fetchLiveRates);
+
+      document.getElementById("openAddSubBtn").addEventListener("click", () => openSubModal(null));
+      document.getElementById("welcomeAddSubBtn").addEventListener("click", () => openSubModal(null));
+      document.getElementById("openAddPaymentBtn").addEventListener("click", () => openPaymentModal(null));
+      document.getElementById("openAddPaymentBtn2").addEventListener("click", () => openPaymentModal(null));
+
+      document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.closeModal)));
+
+      document.getElementById("confirmCancelBtn").addEventListener("click", () => { confirmCallback = null; closeModal("confirmModal"); });
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        if (typeof confirmCallback === "function") confirmCallback();
+        confirmCallback = null;
+        closeModal("confirmModal");
+      });
+
+      document.getElementById("subFxFeeMode").addEventListener("change", (e) => {
+        document.getElementById("subCustomFxWrap").classList.toggle("hidden", e.target.value !== "custom");
+      });
+
+      document.getElementById("subForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const id = document.getElementById("subId").value;
+        const record = {
+          id: id || `sub_${Date.now()}`,
+          name: document.getElementById("subName").value.trim(),
+          category: document.getElementById("subCategory").value,
+          owner: document.getElementById("subOwner").value,
+          reimbursable: document.getElementById("subReimbursable").checked,
+          currency: document.getElementById("subCurrency").value,
+          baseAmount: Number(document.getElementById("subBaseAmount").value) || 0,
+          cycleMonths: Math.max(1, Number(document.getElementById("subCycleMonths").value) || 1),
+          startDate: document.getElementById("subStartDate").value,
+          fxFeeMode: document.getElementById("subFxFeeMode").value,
+          customFxRate: Number(document.getElementById("subCustomFxRate").value) || 1.5,
+          paymentMethod: document.getElementById("subPaymentMethod").value.trim(),
+          cancelUrl: document.getElementById("subCancelUrl").value.trim(),
+          status: document.getElementById("subStatus").value,
+          note: document.getElementById("subNote").value.trim(),
+        };
+        if (id) {
+          const idx = state.subscriptions.findIndex((s) => s.id === id);
+          if (idx !== -1) state.subscriptions[idx] = record;
+        } else {
+          state.subscriptions.push(record);
+        }
+        closeModal("subModal");
+        await persistData();
+        renderAll();
+        showToast(`已儲存「${record.name}」`, "success");
+      });
+
+      document.getElementById("paymentForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const subId = document.getElementById("paySubId").value;
+        const sub = state.subscriptions.find((s) => s.id === subId);
+        const fxVal = document.getElementById("payFxRateUsed").value;
+        state.payments.push({
+          id: `pay_${Date.now()}`,
+          subscriptionId: subId,
+          subscriptionName: sub ? sub.name : "未知服務",
+          paidDate: document.getElementById("payDate").value,
+          billedBaseTwd: Number(document.getElementById("payBilledBaseTwd").value) || 0,
+          actualFxFeeTwd: Number(document.getElementById("payActualFxFeeTwd").value) || 0,
+          fxRateUsed: fxVal ? Number(fxVal) : null,
+          note: document.getElementById("payNote").value.trim(),
+        });
+        closeModal("paymentModal");
+        await persistData();
+        renderAll();
+        showToast("已新增實付帳單紀錄", "success");
+      });
+
+      // 訂閱列表事件委派（桌面 + 手機）
+      const handleSubListEvent = (e) => {
+        const dateInp = e.target.closest("input[data-inline-date]");
+        if (dateInp && e.type === "change") {
+          const sub = state.subscriptions.find((s) => s.id === dateInp.dataset.inlineDate);
+          if (sub) {
+            sub.startDate = dateInp.value;
+            persistData();
+            renderAll();
+            showToast(`已更新「${sub.name}」起始日`, "success");
+          }
+          return;
+        }
+        const btn = e.target.closest("button[data-sub-action]");
+        if (!btn || e.type !== "click") return;
+        const sub = state.subscriptions.find((s) => s.id === btn.dataset.id);
+        if (!sub) return;
+        if (btn.dataset.subAction === "pay") openPaymentModal(sub.id);
+        else if (btn.dataset.subAction === "edit") openSubModal(sub);
+        else if (btn.dataset.subAction === "delete") {
+          openConfirmModal("刪除訂閱", `確定要刪除「${sub.name}」嗎？`, async () => {
+            state.subscriptions = state.subscriptions.filter((s) => s.id !== sub.id);
+            await persistData();
+            renderAll();
+            showToast(`已刪除「${sub.name}」`, "info");
+          });
+        }
+      };
+      ["subTableBody", "subMobileList"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener("click", handleSubListEvent);
+        el.addEventListener("change", handleSubListEvent);
+      });
+
+      // 實付紀錄刪除委派
+      const handlePayDelete = (e) => {
+        const btn = e.target.closest("button[data-pay-delete]");
+        if (!btn) return;
+        openConfirmModal("刪除實付紀錄", "確定要刪除這筆帳單紀錄嗎？", async () => {
+          state.payments = state.payments.filter((p) => p.id !== btn.dataset.payDelete);
+          await persistData();
+          renderAll();
+          showToast("已刪除帳單紀錄", "info");
+        });
+      };
+      document.getElementById("payTableBody").addEventListener("click", handlePayDelete);
+      document.getElementById("payMobileList").addEventListener("click", handlePayDelete);
+
+      // 搜尋、篩選、排序
+      document.getElementById("subSearchInput").addEventListener("input", (e) => { state.ui.search = e.target.value; renderSubsList(); });
+      document.getElementById("subCategoryFilter").addEventListener("change", (e) => { state.ui.category = e.target.value; renderSubsList(); });
+      document.getElementById("subSortSelect").addEventListener("change", (e) => { state.ui.sort = e.target.value; renderSubsList(); });
+
+      // 匯入 / 匯出
+      ["importJsonInput", "welcomeImportInput"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", (e) => {
+          if (e.target.files?.[0]) {
+            handleImportJson(e.target.files[0]);
+            e.target.value = "";
+          }
+        });
+      });
+      document.getElementById("exportJsonBtn").addEventListener("click", exportJson);
+      document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+      document.getElementById("exportIcsBtn").addEventListener("click", exportIcs);
+    }
+
+    // 啟動應用程式
+    window.addEventListener("DOMContentLoaded", () => {
+      applyTheme();
+      loadLocalData();
+      bindEvents();
+      renderAll();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
