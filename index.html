@@ -72,12 +72,12 @@
           </div>
         </div>
 
-        <!-- 中間：雙視角切換頁籤 -->
-        <div class="flex items-center overflow-x-auto pb-0.5 lg:pb-0">
+        <!-- 中間：視角切換頁籤（關閉報帳功能時隱藏） -->
+        <div data-reimb-only class="flex items-center overflow-x-auto pb-0.5 lg:pb-0">
           <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80" role="tablist">
-            <button type="button" data-scope="personal" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">個人自付</button>
-            <button type="button" data-scope="all" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">全部含報帳</button>
-            <button type="button" data-scope="lab" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">僅研究室可報帳</button>
+            <button type="button" data-scope="all" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">全部</button>
+            <button type="button" data-scope="personal" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">個人</button>
+            <button type="button" data-scope="lab" class="scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap">可報帳</button>
           </div>
         </div>
 
@@ -137,6 +137,12 @@
             <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-indigo-600"></div>
             <span class="text-xs font-medium text-slate-700 dark:text-slate-300">將預估海外手續費納入統計</span>
           </label>
+
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="enableReimbursementToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-200 dark:bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-indigo-600"></div>
+            <span class="text-xs font-medium text-slate-700 dark:text-slate-300">啟用報帳功能</span>
+          </label>
         </div>
 
         <button id="toggleFxPanelBtn" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
@@ -184,6 +190,7 @@
           <span id="kpiThisMonth" class="text-2xl sm:text-3xl font-bold tabular-nums text-slate-900 dark:text-white">0</span>
         </div>
         <p id="kpiThisMonthSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">已登錄實付 NT$0</p>
+        <p id="kpiThisMonthSplit" class="hidden mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums"></p>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
@@ -193,6 +200,7 @@
           <span id="kpiMonthlyAvg" class="text-2xl sm:text-3xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">0</span>
         </div>
         <p id="kpiMonthlyAvgSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">基礎 NT$0 + 預估手續費 NT$0</p>
+        <p id="kpiMonthlyAvgSplit" class="hidden mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums"></p>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
@@ -202,6 +210,7 @@
           <span id="kpiYearlyEst" class="text-2xl sm:text-3xl font-bold tabular-nums text-slate-900 dark:text-white">0</span>
         </div>
         <p id="kpiActiveCount" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">計入 0 筆啟用中訂閱</p>
+        <p id="kpiYearlyEstSplit" class="hidden mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums"></p>
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
@@ -247,6 +256,9 @@
         </button>
         <button type="button" data-main-tab="charts" class="main-tab pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">
           3. 統計與現金流圖表
+        </button>
+        <button type="button" data-main-tab="methods" class="main-tab pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">
+          4. 付款方式
         </button>
       </div>
 
@@ -298,7 +310,7 @@
 
       <!-- ==================== TAB 2: 每期實付帳單紀錄 ==================== -->
       <section id="panelPayments" class="hidden space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-4">
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
             <span class="text-xs text-slate-500 dark:text-slate-400">已登錄實付筆數</span>
             <div id="paySumCount" class="mt-1 text-2xl font-bold tabular-nums">0 筆</div>
@@ -306,10 +318,15 @@
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
             <span class="text-xs text-slate-500 dark:text-slate-400">累計實付總額 (TWD)</span>
             <div id="paySumTotal" class="mt-1 text-2xl font-bold tabular-nums text-indigo-600 dark:text-indigo-400">NT$ 0</div>
+        <p id="paySumSplit" class="hidden mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums"></p>
           </div>
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
             <span class="text-xs text-slate-500 dark:text-slate-400">累計已付海外手續費總額</span>
             <div id="paySumFxFee" class="mt-1 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">NT$ 0</div>
+          </div>
+          <div id="payPendingCard" class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <span class="text-xs text-slate-500 dark:text-slate-400">待核銷（尚未請款）</span>
+            <div id="paySumPending" class="mt-1 text-2xl font-bold tabular-nums text-rose-600 dark:text-rose-400">NT$ 0</div>
           </div>
         </div>
 
@@ -317,6 +334,15 @@
           <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-sm sm:text-base font-semibold">歷史實付帳單明細</h2>
             <button id="openAddPaymentBtn2" type="button" class="px-3.5 py-1.5 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">＋ 新增實付紀錄</button>
+          </div>
+
+          <div id="payReimbBar" class="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90">
+              <button type="button" data-pay-filter="all" class="pay-filter">全部</button>
+              <button type="button" data-pay-filter="pending" class="pay-filter">待核銷</button>
+              <button type="button" data-pay-filter="done" class="pay-filter">已報帳</button>
+            </div>
+            <button id="markAllReimbursedBtn" type="button" class="px-3 py-1.5 text-xs font-medium rounded-xl border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors">全部標為已報帳</button>
           </div>
 
           <div class="hidden md:block overflow-x-auto">
@@ -369,6 +395,15 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== TAB 4: 付款方式 ==================== -->
+      <section id="panelMethods" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400">查看每種付款方式扣了哪些訂閱。換卡或卡片到期時，可以在這裡確認要改哪些。</p>
+          <button id="addMethodBtn" type="button" class="px-3.5 py-1.5 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">＋ 新增付款方式</button>
+        </div>
+        <div id="methodList" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start"></div>
+      </section>
     </div>
 
     <!-- ==================== 底部工具列 ==================== -->
@@ -385,6 +420,7 @@
           </label>
           <button id="exportJsonBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">匯出 JSON 備份</button>
           <button id="exportCsvBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">匯出 CSV (Excel)</button>
+          <button id="downloadConflictBackupBtn" type="button" class="hidden px-3 py-2 text-xs font-medium rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 transition-colors">下載同步衝突備份</button>
           <button id="exportIcsBtn" type="button" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">匯出 .ics 行事曆</button>
         </div>
       </div>
@@ -450,7 +486,7 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div>
+          <div data-reimb-only>
             <label class="block text-xs font-medium mb-1">歸屬</label>
             <select id="subOwner" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none">
               <option value="personal">個人 (personal)</option>
@@ -465,7 +501,7 @@
               <option value="cancelled">已退訂 (cancelled)</option>
             </select>
           </div>
-          <div class="col-span-2 sm:col-span-1 flex items-end pb-2">
+          <div data-reimb-only class="col-span-2 sm:col-span-1 flex items-end pb-2">
             <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-medium">
               <input id="subReimbursable" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
               <span>可報帳 (reimbursable)</span>
@@ -517,7 +553,8 @@
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">付款卡片 / 方式</label>
-            <input id="subPaymentMethod" type="text" placeholder="如：中信 *1234" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none" />
+            <select id="subPaymentMethod" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none"></select>
+            <input id="subNewPaymentMethod" type="text" maxlength="40" placeholder="如：中信 *1234（只填末四碼）" aria-label="新付款方式名稱" class="hidden mt-2 w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/40" />
           </div>
         </div>
 
@@ -588,9 +625,42 @@
     <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
       <h3 id="confirmTitle" class="text-base font-bold">確認操作</h3>
       <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700">取消</button>
+        <button id="confirmAltBtn" type="button" class="hidden px-3.5 py-2 text-xs font-medium rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400"></button>
         <button id="confirmOkBtn" type="button" class="px-4 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: 付款方式（新增 / 改名 / 刪除） ==================== -->
+  <div id="methodModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <form id="methodForm" class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <h3 id="methodModalTitle" class="text-base font-bold"></h3>
+      <p id="methodModalDesc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <input id="methodNameInput" type="text" maxlength="40" placeholder="如：中信 *1234" aria-label="付款方式名稱" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-indigo-500/40" />
+      <select id="methodReplaceSelect" aria-label="改用的付款方式" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none"></select>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="methodModal" class="px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700">取消</button>
+        <button id="methodSubmitBtn" type="submit" class="px-4 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white"></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== MODAL 5: 同步衝突（必須二選一） ==================== -->
+  <div id="conflictModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+      <h3 class="text-base font-bold">本機與雲端的資料不同</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">請選擇要保留哪一份。沒選的那份會備份在這個瀏覽器，可從頁面最下方下載。</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="conflictUseLocalBtn" type="button" class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors">
+          <span class="block text-sm font-semibold">使用本機資料</span>
+          <span id="conflictLocalInfo" class="block mt-1 text-xs text-slate-500 dark:text-slate-400 whitespace-pre-line tabular-nums"></span>
+        </button>
+        <button id="conflictUseCloudBtn" type="button" class="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors">
+          <span class="block text-sm font-semibold">使用雲端資料</span>
+          <span id="conflictCloudInfo" class="block mt-1 text-xs text-slate-500 dark:text-slate-400 whitespace-pre-line tabular-nums"></span>
+        </button>
       </div>
     </div>
   </div>
@@ -624,10 +694,14 @@
     const LS_FB_CONFIG_KEY = "sub_tracker_fb_config";
     const LS_DATA_KEY = "sub_tracker_local_data_v2";
     const LS_THEME_KEY = "sub_tracker_theme";
+    const LS_SYNC_META_KEY = "sub_tracker_sync_meta";
+    const LS_CONFLICT_BACKUP_KEY = "sub_tracker_conflict_backup";
 
     const DEFAULT_SETTINGS = {
       globalFxFeeRate: 1.5,
       includeEstFxFee: true,
+      enableReimbursement: true,
+      paymentMethods: [],
       exchangeRates: { TWD: 1, USD: 32.5, JPY: 0.215, EUR: 34.5, GBP: 41.2 },
     };
 
@@ -641,8 +715,9 @@
       subscriptions: [],
       payments: [],
       ui: {
-        scope: "personal", // personal | all | lab
-        mainTab: "subs",   // subs | payments | charts
+        scope: "all",      // all | personal | lab（可報帳）
+        payFilter: "all",  // all | pending | done
+        mainTab: "subs",   // subs | payments | charts | methods
         search: "",
         category: "all",
         sort: "monthly-desc",
@@ -654,13 +729,22 @@
         user: null,
         unsubSnapshot: null,
         isConfigured: false,
+        ready: false,         // 已與雲端比對完成，可以寫入
+        conflictCloud: null,  // 等待使用者選擇的雲端資料
+        lastPushStamp: null,
+        editSeq: 0,
         syncText: "📴 本機模式（點此設定 Firebase）",
       },
     };
 
+    // 同步紀錄：dirty = 有尚未上傳的修改；uid / cloudUpdatedAt = 上次同步的帳號與雲端版本
+    let syncMeta = { dirty: false, uid: null, cloudUpdatedAt: null, localUpdatedAt: null };
+
     let categoryChart = null;
     let cashflowChart = null;
-    let confirmCallback = null;
+    let confirmCallbacks = {};
+    let methodEdit = { mode: "add", name: "" };
+    const NEW_METHOD_VALUE = "__new__";
 
     // ------------------------------------------------------------------------
     // Firebase 初始化與雲端同步
@@ -729,6 +813,9 @@
 
         onAuthStateChanged(state.fb.auth, (user) => {
           state.fb.user = user;
+          state.fb.ready = false;
+          state.fb.conflictCloud = null;
+          closeModal("conflictModal");
           if (user) {
             loginBtn.classList.add("hidden");
             profileBox.classList.remove("hidden");
@@ -757,39 +844,125 @@
 
     function subscribeToCloudData(uid) {
       updateSyncBadge("🔄 連線雲端同步中...", "syncing");
+      if (state.fb.unsubSnapshot) state.fb.unsubSnapshot();
       const docRef = doc(state.fb.db, "users", uid, "appData", "main");
-      let firstLoad = true;
 
       state.fb.unsubSnapshot = onSnapshot(
         docRef,
-        (snap) => {
-          if (snap.exists()) {
-            const data = snap.data();
-            state.settings = mergeSettings(data.settings);
-            state.subscriptions = Array.isArray(data.subscriptions) ? data.subscriptions : [];
-            state.payments = Array.isArray(data.payments) ? data.payments : [];
-            saveLocalOnly();
-            renderAll();
-            updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
-          } else if (firstLoad) {
-            // 雲端尚無資料，檢查本機是否有資料
-            if (state.subscriptions.length > 0 || state.payments.length > 0) {
-              openConfirmModal(
-                "將本機資料上傳至雲端？",
-                `偵測到你的雲端目前是空的，但本機已有 ${state.subscriptions.length} 筆訂閱與 ${state.payments.length} 筆實付紀錄。要立即上傳至你的雲端帳號嗎？`,
-                () => persistData()
-              );
-            }
-            updateSyncBadge("☁️ 雲端已連線（尚無資料）", "synced");
-          }
-          firstLoad = false;
-        },
+        { includeMetadataChanges: true },
+        (snap) => handleCloudSnapshot(snap, uid),
         (err) => {
           console.error("Firestore 監聽失敗：", err);
+          state.fb.ready = false;
           updateSyncBadge("⚠️ 雲端權限錯誤", "error");
           showToast("無法讀取雲端資料，請確認 Firestore 安全規則是否正確設定", "error");
         }
       );
+    }
+
+    // 決定雲端與本機要以哪一份為準；只有伺服器確認過的資料才算數
+    function handleCloudSnapshot(snap, uid) {
+      if (snap.metadata.hasPendingWrites) return;
+      if (snap.metadata.fromCache) {
+        updateSyncBadge("📴 離線中（修改先存本機）", "neutral");
+        return;
+      }
+
+      const wasReady = state.fb.ready;
+      const hasLocal = state.subscriptions.length > 0 || state.payments.length > 0;
+
+      if (!snap.exists()) {
+        state.fb.ready = true;
+        updateSyncBadge("☁️ 雲端已連線（尚無資料）", "synced");
+        if (!wasReady && hasLocal) {
+          openConfirmModal(
+            "將本機資料上傳至雲端？",
+            `偵測到你的雲端目前是空的，但本機已有 ${state.subscriptions.length} 筆訂閱與 ${state.payments.length} 筆實付紀錄。要立即上傳至你的雲端帳號嗎？`,
+            () => persistData()
+          );
+        }
+        return;
+      }
+
+      const raw = snap.data();
+      const cloud = normalizeData(raw);
+      const cloudStamp = raw.updatedAt || null;
+
+      // 衝突視窗開著時，只更新待選的雲端版本
+      if (state.fb.conflictCloud) {
+        showConflict(cloud, cloudStamp);
+        return;
+      }
+
+      // 自己剛寫入的版本，由 pushToCloud 收尾
+      if (cloudStamp && cloudStamp === state.fb.lastPushStamp) {
+        state.fb.ready = true;
+        if (!syncMeta.dirty) updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
+        return;
+      }
+
+      const sameAccount = syncMeta.uid === uid;
+      const cloudUnchanged = sameAccount && !!cloudStamp && syncMeta.cloudUpdatedAt === cloudStamp;
+      const sameContent = stableStringify(getDataSnapshot()) === stableStringify(cloud);
+
+      if (sameContent || (sameAccount && !syncMeta.dirty) || (!sameAccount && !hasLocal)) {
+        adoptCloud(cloud, cloudStamp, uid);
+      } else if (cloudUnchanged) {
+        // 已連線狀態下走到這裡代表上傳被拒，不自動重試以免無限迴圈
+        if (wasReady) return;
+        state.fb.ready = true;
+        pushToCloud();
+      } else {
+        state.fb.ready = false;
+        showConflict(cloud, cloudStamp);
+      }
+    }
+
+    function adoptCloud(cloud, cloudStamp, uid) {
+      applyData(cloud);
+      saveLocalOnly();
+      state.fb.ready = true;
+      saveSyncMeta({ dirty: false, uid, cloudUpdatedAt: cloudStamp, localUpdatedAt: cloudStamp });
+      renderAll();
+      updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
+    }
+
+    function showConflict(cloud, cloudStamp) {
+      state.fb.conflictCloud = { data: cloud, stamp: cloudStamp };
+      const info = (d, stamp) =>
+        `${d.subscriptions.length} 筆訂閱、${d.payments.length} 筆帳單\n最後修改：${stamp ? `${formatYMD(new Date(stamp))} ${formatTimeHMS(new Date(stamp))}` : "時間不明"}`;
+      document.getElementById("conflictLocalInfo").textContent = info(state, syncMeta.localUpdatedAt);
+      document.getElementById("conflictCloudInfo").textContent = info(cloud, cloudStamp);
+      updateSyncBadge("⏸️ 同步暫停（請選擇資料）", "syncing");
+      openModal("conflictModal");
+    }
+
+    function resolveConflict(useLocal) {
+      const conflict = state.fb.conflictCloud;
+      if (!conflict || !state.fb.user) return;
+      const discarded = useLocal ? conflict.data : getDataSnapshot();
+      try {
+        localStorage.setItem(LS_CONFLICT_BACKUP_KEY, JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), ...discarded }));
+      } catch (e) {
+        showToast("無法建立備份，已停止操作以免遺失資料", "error");
+        return;
+      }
+      state.fb.conflictCloud = null;
+      closeModal("conflictModal");
+      updateConflictBackupBtn();
+      if (useLocal) {
+        saveSyncMeta({ dirty: true, uid: state.fb.user.uid, cloudUpdatedAt: conflict.stamp });
+        state.fb.ready = true;
+        pushToCloud();
+        showToast("已採用本機資料，雲端版本已備份", "success");
+      } else {
+        adoptCloud(conflict.data, conflict.stamp, state.fb.user.uid);
+        showToast("已採用雲端資料，本機版本已備份", "success");
+      }
+    }
+
+    function updateConflictBackupBtn() {
+      document.getElementById("downloadConflictBackupBtn").classList.toggle("hidden", !localStorage.getItem(LS_CONFLICT_BACKUP_KEY));
     }
 
     async function handleGoogleLogin() {
@@ -833,14 +1006,68 @@
       };
     }
 
+    // 統一資料格式，本機、雲端與匯入的舊資料都經過這裡
+    function normalizeData(raw) {
+      const subscriptions = (Array.isArray(raw?.subscriptions) ? raw.subscriptions : [])
+        .map((s) => ({ ...s, paymentMethod: String(s.paymentMethod ?? "").trim() }));
+      const settings = mergeSettings(raw?.settings);
+      // 訂閱用到的付款方式自動成為選項
+      const savedMethods = Array.isArray(settings.paymentMethods) ? settings.paymentMethods : [];
+      settings.paymentMethods = [...new Set([...savedMethods, ...subscriptions.map((s) => s.paymentMethod)].filter(Boolean))];
+      const subMap = new Map(subscriptions.map((s) => [s.id, s]));
+      const payments = (Array.isArray(raw?.payments) ? raw.payments : []).map((p) => {
+        const sub = subMap.get(p.subscriptionId);
+        return {
+          ...p,
+          // 記住當時是否可報帳；舊帳單依訂閱目前設定補上，訂閱已不存在則為 null（無從判斷）
+          reimbursable: typeof p.reimbursable === "boolean" ? p.reimbursable : sub ? !!sub.reimbursable : null,
+          reimbursed: p.reimbursed === true,
+          // 記住當時的付款方式；沒記錄的依訂閱目前設定補上
+          paymentMethod: p.paymentMethod || sub?.paymentMethod || "",
+        };
+      });
+      return { settings, subscriptions, payments };
+    }
+
+    function getDataSnapshot() {
+      return normalizeData(state);
+    }
+
+    function applyData(data) {
+      state.settings = data.settings;
+      state.subscriptions = data.subscriptions;
+      state.payments = data.payments;
+    }
+
+    // 忽略鍵的順序，用來比對兩份資料內容是否相同
+    function stableStringify(v) {
+      if (Array.isArray(v)) return `[${v.map(stableStringify).join(",")}]`;
+      if (v && typeof v === "object") {
+        return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(v[k])}`).join(",")}}`;
+      }
+      return JSON.stringify(v ?? null);
+    }
+
+    function saveSyncMeta(patch) {
+      syncMeta = { ...syncMeta, ...patch };
+      try {
+        localStorage.setItem(LS_SYNC_META_KEY, JSON.stringify(syncMeta));
+      } catch (e) {
+        console.warn("同步紀錄儲存失敗", e);
+      }
+    }
+
     function loadLocalData() {
+      try {
+        const meta = JSON.parse(localStorage.getItem(LS_SYNC_META_KEY) || "null");
+        if (meta) syncMeta = { ...syncMeta, ...meta };
+      } catch (e) {
+        console.warn("讀取同步紀錄失敗", e);
+      }
       try {
         const raw = localStorage.getItem(LS_DATA_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          state.settings = mergeSettings(parsed.settings);
-          state.subscriptions = Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [];
-          state.payments = Array.isArray(parsed.payments) ? parsed.payments : [];
+          applyData(normalizeData(JSON.parse(raw)));
         }
       } catch (e) {
         console.warn("讀取本機資料失敗", e);
@@ -863,25 +1090,34 @@
       }
     }
 
+    // 先存本機並標記為未上傳，再於背景上傳；離線時不會卡住畫面
     async function persistData() {
+      applyData(getDataSnapshot());
       saveLocalOnly();
-      if (state.fb.user && state.fb.db) {
-        updateSyncBadge("🔄 同步中...", "syncing");
-        try {
-          const docRef = doc(state.fb.db, "users", state.fb.user.uid, "appData", "main");
-          await setDoc(docRef, {
-            version: 2,
-            settings: state.settings,
-            subscriptions: state.subscriptions,
-            payments: state.payments,
-            updatedAt: new Date().toISOString(),
-          });
-          updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
-        } catch (err) {
-          console.error("寫入 Firestore 失敗：", err);
-          updateSyncBadge("⚠️ 同步失敗（已暫存本機）", "error");
-          showToast("雲端同步失敗，請檢查網路或 Firestore 安全規則", "error");
-        }
+      state.fb.editSeq++;
+      saveSyncMeta({ dirty: true, localUpdatedAt: new Date().toISOString() });
+      if (!state.fb.user || !state.fb.db) return;
+      if (state.fb.ready) pushToCloud();
+      else updateSyncBadge("⏳ 已存本機，等待雲端連線", "syncing");
+    }
+
+    async function pushToCloud() {
+      const uid = state.fb.user.uid;
+      const seq = state.fb.editSeq;
+      const stamp = new Date().toISOString();
+      state.fb.lastPushStamp = stamp;
+      updateSyncBadge("🔄 同步中...", "syncing");
+      try {
+        const docRef = doc(state.fb.db, "users", uid, "appData", "main");
+        await setDoc(docRef, { version: 2, ...getDataSnapshot(), updatedAt: stamp });
+        if (state.fb.user?.uid !== uid) return;
+        const isLatest = seq === state.fb.editSeq;
+        saveSyncMeta({ uid, cloudUpdatedAt: stamp, dirty: !isLatest });
+        if (isLatest) updateSyncBadge(`☁️ 已同步 ${formatTimeHMS(new Date())}`, "synced");
+      } catch (err) {
+        console.error("寫入 Firestore 失敗：", err);
+        updateSyncBadge("⚠️ 同步失敗（已暫存本機）", "error");
+        showToast("雲端同步失敗，請檢查網路或 Firestore 安全規則", "error");
       }
     }
 
@@ -975,17 +1211,45 @@
       return { date: next, dateStr: formatYMD(next), daysLeft };
     }
 
+    function isReimbEnabled() {
+      return state.settings.enableReimbursement !== false;
+    }
+
+    function getScope() {
+      return isReimbEnabled() ? state.ui.scope : "all";
+    }
+
     function getScopedSubs() {
-      return state.subscriptions.filter((s) => {
-        if (state.ui.scope === "personal") return !s.reimbursable;
-        if (state.ui.scope === "lab") return !!s.reimbursable;
-        return true;
-      });
+      const scope = getScope();
+      if (scope === "all") return state.subscriptions;
+      return state.subscriptions.filter((s) => !!s.reimbursable === (scope === "lab"));
     }
 
     function getScopedPayments() {
-      const subIds = new Set(getScopedSubs().map((s) => s.id));
-      return state.payments.filter((p) => !p.subscriptionId || subIds.has(p.subscriptionId));
+      const scope = getScope();
+      if (scope === "all") return state.payments;
+      return state.payments.filter((p) => p.reimbursable === (scope === "lab"));
+    }
+
+    function isPendingReimb(p) {
+      return p.reimbursable === true && !p.reimbursed;
+    }
+
+    // 關閉報帳功能後，已報帳的錢已由研究室負擔，不算個人支出
+    function countsInTotal(p) {
+      return isReimbEnabled() || !(p.reimbursable === true && p.reimbursed);
+    }
+
+    function payTotal(p) {
+      return (Number(p.billedBaseTwd) || 0) + (Number(p.actualFxFeeTwd) || 0);
+    }
+
+    // 「全部」視角下，把金額拆成個人與可報帳兩部分
+    function setSplit(id, personal, lab) {
+      const el = document.getElementById(id);
+      const show = isReimbEnabled() && getScope() === "all" && lab > 0;
+      el.classList.toggle("hidden", !show);
+      el.textContent = `個人 NT$${formatNum(Math.round(personal))} ＋ 可報帳 NT$${formatNum(Math.round(lab))}`;
     }
 
     function formatCycle(m) {
@@ -1008,7 +1272,7 @@
       syncControls();
       renderKPIs();
 
-      const hasAny = state.subscriptions.length > 0;
+      const hasAny = state.subscriptions.length > 0 || state.payments.length > 0;
       document.getElementById("emptyWelcomeCard").classList.toggle("hidden", hasAny);
       document.getElementById("mainTabsContainer").classList.toggle("hidden", !hasAny);
 
@@ -1016,13 +1280,14 @@
         populateCategoryFilter();
         renderSubsList();
         renderPaymentsList();
+        renderMethods();
         if (state.ui.mainTab === "charts") renderCharts();
       }
     }
 
     function syncControls() {
       document.querySelectorAll(".scope-tab").forEach((btn) => {
-        const active = btn.dataset.scope === state.ui.scope;
+        const active = btn.dataset.scope === getScope();
         btn.className = active
           ? "scope-tab px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm"
           : "scope-tab px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200";
@@ -1037,10 +1302,13 @@
 
       document.getElementById("panelSubs").classList.toggle("hidden", state.ui.mainTab !== "subs");
       document.getElementById("panelPayments").classList.toggle("hidden", state.ui.mainTab !== "payments");
+      document.getElementById("panelMethods").classList.toggle("hidden", state.ui.mainTab !== "methods");
       document.getElementById("panelCharts").classList.toggle("hidden", state.ui.mainTab !== "charts");
 
       document.getElementById("globalFxFeeRateInput").value = state.settings.globalFxFeeRate;
       document.getElementById("includeEstFxFeeToggle").checked = state.settings.includeEstFxFee;
+      document.getElementById("enableReimbursementToggle").checked = isReimbEnabled();
+      document.querySelectorAll("[data-reimb-only]").forEach((el) => el.classList.toggle("!hidden", !isReimbEnabled()));
       ["USD", "JPY", "EUR", "GBP"].forEach((c) => {
         const el = document.getElementById(`fx${c}`);
         if (el) el.value = state.settings.exchangeRates[c];
@@ -1059,15 +1327,19 @@
       let monthlyFx = 0;
       let estThisMonth = 0;
       let dueSoon = 0;
+      let labMonthly = 0;
+      let labThisMonth = 0;
 
       activeSubs.forEach((s) => {
         const c = calcSub(s);
         monthlyBase += c.monthlyBaseTwd;
         monthlyFx += c.monthlyFxFeeTwd;
+        if (s.reimbursable) labMonthly += c.monthlyTotalTwd;
 
         const next = getNextBilling(s);
         if (s.cycleMonths === 1 || (next.dateStr && next.dateStr.startsWith(thisYM))) {
           estThisMonth += c.periodTotalTwd;
+          if (s.reimbursable) labThisMonth += c.periodTotalTwd;
         }
         if (next.daysLeft !== null && next.daysLeft >= 0 && next.daysLeft <= 7) {
           dueSoon++;
@@ -1075,8 +1347,8 @@
       });
 
       const loggedThisMonth = getScopedPayments()
-        .filter((p) => (p.paidDate || "").startsWith(thisYM))
-        .reduce((acc, p) => acc + (Number(p.billedBaseTwd) || 0) + (Number(p.actualFxFeeTwd) || 0), 0);
+        .filter((p) => (p.paidDate || "").startsWith(thisYM) && countsInTotal(p))
+        .reduce((acc, p) => acc + payTotal(p), 0);
 
       const monthlyTotal = monthlyBase + monthlyFx;
       document.getElementById("kpiThisMonth").textContent = formatNum(Math.round(estThisMonth));
@@ -1085,6 +1357,9 @@
       document.getElementById("kpiMonthlyAvgSub").textContent = `基礎 NT$${formatNum(monthlyBase, 1)} + 預估手續費 NT$${formatNum(monthlyFx, 1)}`;
       document.getElementById("kpiYearlyEst").textContent = formatNum(Math.round(monthlyTotal * 12));
       document.getElementById("kpiActiveCount").textContent = `計入 ${activeSubs.length} 筆啟用中訂閱`;
+      setSplit("kpiThisMonthSplit", estThisMonth - labThisMonth, labThisMonth);
+      setSplit("kpiMonthlyAvgSplit", monthlyTotal - labMonthly, labMonthly);
+      setSplit("kpiYearlyEstSplit", (monthlyTotal - labMonthly) * 12, labMonthly * 12);
       document.getElementById("kpiDueSoon").textContent = dueSoon;
       document.getElementById("kpiDueSoonSub").textContent = dueSoon > 0 ? "請留意帳戶餘額或退訂期限" : "近期無即將到期項目";
     }
@@ -1139,7 +1414,7 @@
         const isFx = s.fxFeeMode !== "none";
         const badges = [
           `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(s.category)}</span>`,
-          s.reimbursable ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">可報帳</span>` : "",
+          s.reimbursable && isReimbEnabled() ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">可報帳</span>` : "",
           isFx ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">海外浮動</span>` : "",
           s.status !== "active" ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300">${s.status === "paused" ? "暫停" : "已退訂"}</span>` : "",
         ].join("");
@@ -1200,7 +1475,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="font-semibold text-sm">${escapeHtml(s.name)}</span>
                   <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800">${escapeHtml(s.category)}</span>
-                  ${s.reimbursable ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">可報帳</span>` : ""}
+                  ${s.reimbursable && isReimbEnabled() ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300">可報帳</span>` : ""}
                   ${isFx ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">海外浮動</span>` : ""}
                 </div>
                 <p class="text-xs text-slate-500 mt-1 tabular-nums">${s.currency} ${formatNum(s.baseAmount)} / ${formatCycle(s.cycleMonths)} · ${escapeHtml(c.fxLabel)}</p>
@@ -1228,14 +1503,31 @@
     }
 
     function renderPaymentsList() {
-      const list = [...getScopedPayments()].sort((a, b) => (b.paidDate || "").localeCompare(a.paidDate || ""));
+      const enabled = isReimbEnabled();
+      const showReimb = enabled && getScope() !== "personal";
+      const all = [...getScopedPayments()].sort((a, b) => (b.paidDate || "").localeCompare(a.paidDate || ""));
+      const filter = showReimb ? state.ui.payFilter : "all";
+      const list = all.filter((p) => filter === "all" || (p.reimbursable === true && p.reimbursed === (filter === "done")));
+      const pending = all.filter(isPendingReimb);
+      const counted = all.filter(countsInTotal);
       const subMap = new Map(state.subscriptions.map((s) => [s.id, s]));
 
-      const sumTotal = list.reduce((acc, p) => acc + (Number(p.billedBaseTwd) || 0) + (Number(p.actualFxFeeTwd) || 0), 0);
-      const sumFx = list.reduce((acc, p) => acc + (Number(p.actualFxFeeTwd) || 0), 0);
+      const sumTotal = counted.reduce((acc, p) => acc + payTotal(p), 0);
+      const sumFx = counted.reduce((acc, p) => acc + (Number(p.actualFxFeeTwd) || 0), 0);
+      const sumLab = counted.filter((p) => p.reimbursable === true).reduce((acc, p) => acc + payTotal(p), 0);
 
-      document.getElementById("paySumCount").textContent = `${list.length} 筆`;
+      document.getElementById("payPendingCard").classList.toggle("hidden", !showReimb);
+      document.getElementById("payReimbBar").classList.toggle("hidden", !showReimb);
+      document.getElementById("markAllReimbursedBtn").classList.toggle("hidden", pending.length === 0);
+      document.getElementById("paySumPending").textContent = `NT$ ${formatNum(Math.round(pending.reduce((acc, p) => acc + payTotal(p), 0)))}（${pending.length} 筆）`;
+      document.querySelectorAll(".pay-filter").forEach((btn) => {
+        const active = btn.dataset.payFilter === filter;
+        btn.className = `pay-filter px-3 py-1 text-xs rounded-lg transition-all ${active ? "font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm" : "font-medium text-slate-600 dark:text-slate-400"}`;
+      });
+
+      document.getElementById("paySumCount").textContent = `${all.length} 筆`;
       document.getElementById("paySumTotal").textContent = `NT$ ${formatNum(Math.round(sumTotal))}`;
+      setSplit("paySumSplit", sumTotal - sumLab, sumLab);
       document.getElementById("paySumFxFee").textContent = `NT$ ${formatNum(Math.round(sumFx))}`;
 
       const tbody = document.getElementById("payTableBody");
@@ -1245,11 +1537,25 @@
       if (list.length === 0) {
         tbody.innerHTML = "";
         mobileList.innerHTML = "";
+        emptyEl.textContent = all.length ? "目前篩選條件下沒有帳單" : "尚無實付帳單紀錄，可於訂閱清單點擊「＋記實付」快速登錄。";
         emptyEl.classList.remove("hidden");
         return;
       }
       emptyEl.classList.add("hidden");
 
+      // 開啟時是可點的狀態按鈕；關閉時只標示哪些已報帳而不計入總額
+      const reimbHtml = (p) => {
+        if (p.reimbursable !== true) return "";
+        if (!enabled) {
+          return p.reimbursed ? ` <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">已報帳・不計入</span>` : "";
+        }
+        const cls = p.reimbursed
+          ? "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300"
+          : "bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300";
+        return ` <button type="button" data-pay-reimb="${escapeHtml(p.id)}" title="點一下切換報帳狀態" class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap hover:opacity-75 ${cls}">${p.reimbursed ? "✓ 已報帳" : "待核銷"}</button>`;
+      };
+
+      const orphanBadge = ` <span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">訂閱已刪除</span>`;
       const buildRowData = (p) => {
         const sub = subMap.get(p.subscriptionId);
         const base = Number(p.billedBaseTwd) || 0;
@@ -1258,12 +1564,14 @@
         const rate = base > 0 ? (fee / base) * 100 : 0;
         const estTotal = sub ? calcSub(sub).periodTotalTwd : total;
         const diff = Math.round(total - estTotal);
-        return { base, fee, total, rate, diff };
+        return { base, fee, total, rate, diff, orphan: !sub };
       };
 
       tbody.innerHTML = list.map((p) => {
-        const { base, fee, total, rate, diff } = buildRowData(p);
-        const diffHtml = diff === 0
+        const { base, fee, total, rate, diff, orphan } = buildRowData(p);
+        const diffHtml = orphan
+          ? `<span class="text-xs text-slate-400">—</span>`
+          : diff === 0
           ? `<span class="text-xs text-slate-400">無差異</span>`
           : diff > 0
           ? `<span class="text-xs font-semibold text-rose-600 tabular-nums">+NT$${formatNum(diff)}</span>`
@@ -1272,7 +1580,8 @@
           <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
             <td class="py-3 px-4 text-xs tabular-nums">${escapeHtml(p.paidDate)}</td>
             <td class="py-3 px-3">
-              <div class="font-semibold text-xs sm:text-sm">${escapeHtml(p.subscriptionName)}</div>
+              <div class="font-semibold text-xs sm:text-sm">${escapeHtml(p.subscriptionName)}${orphan ? orphanBadge : ""}${reimbHtml(p)}</div>
+              ${p.paymentMethod ? `<div class="text-[11px] text-slate-400">付款：${escapeHtml(p.paymentMethod)}</div>` : ""}
               ${p.note ? `<div class="text-[11px] text-slate-400">${escapeHtml(p.note)}</div>` : ""}
             </td>
             <td class="py-3 px-3 text-right text-xs tabular-nums">NT$ ${formatNum(base)}</td>
@@ -1290,12 +1599,12 @@
       }).join("");
 
       mobileList.innerHTML = list.map((p) => {
-        const { base, fee, total, rate } = buildRowData(p);
+        const { base, fee, total, rate, orphan } = buildRowData(p);
         return `
           <div class="p-4 flex items-center justify-between gap-3">
             <div>
               <div class="text-xs text-slate-400 tabular-nums">${escapeHtml(p.paidDate)}</div>
-              <div class="font-semibold text-sm">${escapeHtml(p.subscriptionName)}</div>
+              <div class="font-semibold text-sm">${escapeHtml(p.subscriptionName)}${orphan ? orphanBadge : ""}${reimbHtml(p)}</div>
               <div class="text-xs text-slate-500 tabular-nums">本金 NT$${formatNum(base)} + 手續費 NT$${formatNum(fee)} (${rate.toFixed(2)}%)</div>
             </div>
             <div class="text-right">
@@ -1305,6 +1614,143 @@
           </div>
         `;
       }).join("");
+    }
+
+    // ------------------------------------------------------------------------
+    // 付款方式
+    // ------------------------------------------------------------------------
+    function renderMethods() {
+      const thisYM = formatYMD(new Date()).slice(0, 7);
+      const subs = getScopedSubs();
+      const paidThisMonth = getScopedPayments().filter((p) => (p.paidDate || "").startsWith(thisYM) && countsInTotal(p));
+
+      const groups = [...state.settings.paymentMethods, ""].map((name) => {
+        const items = subs
+          .filter((s) => s.paymentMethod === name)
+          .map((s) => ({ s, monthly: s.status === "active" ? calcSub(s).monthlyTotalTwd : 0, next: getNextBilling(s) }))
+          .sort((a, b) => b.monthly - a.monthly);
+        return {
+          name,
+          items,
+          active: items.filter((i) => i.s.status === "active").length,
+          monthly: items.reduce((acc, i) => acc + i.monthly, 0),
+          paid: paidThisMonth.filter((p) => (p.paymentMethod || "") === name).reduce((acc, p) => acc + payTotal(p), 0),
+        };
+      }).filter((g) => g.name || g.items.length > 0);
+
+      const el = document.getElementById("methodList");
+      if (groups.length === 0) {
+        el.innerHTML = `<p class="lg:col-span-2 py-12 text-center text-sm text-slate-500 dark:text-slate-400">尚未建立付款方式</p>`;
+        return;
+      }
+      el.innerHTML = groups.map((g) => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border ${g.name ? "border-slate-200/80 dark:border-slate-800" : "border-dashed border-amber-300 dark:border-amber-700"} shadow-sm overflow-hidden">
+          <div class="p-4 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold break-words">${g.name ? escapeHtml(g.name) : "未指定付款方式"}</h3>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">${g.active} 個啟用中訂閱・本月實付 NT$${formatNum(Math.round(g.paid))}</p>
+              ${g.name ? `<div class="mt-2 flex gap-3 text-xs font-medium">
+                <button type="button" data-method-action="rename" data-method="${escapeHtml(g.name)}" class="text-indigo-600 dark:text-indigo-400 hover:underline">改名</button>
+                <button type="button" data-method-action="delete" data-method="${escapeHtml(g.name)}" class="text-rose-600 dark:text-rose-400 hover:underline">刪除</button>
+              </div>` : `<p class="mt-1 text-xs text-amber-700 dark:text-amber-300">點下方的訂閱即可補上</p>`}
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">NT$ ${formatNum(g.monthly, 1)}</div>
+              <div class="text-[10px] text-slate-400">每月平均</div>
+            </div>
+          </div>
+          ${g.items.length ? `<ul class="border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/80">
+            ${g.items.map(({ s, monthly, next }) => `<li>
+              <button type="button" data-method-sub="${escapeHtml(s.id)}" class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800/40 ${s.status !== "active" ? "opacity-60" : ""}">
+                <span class="font-medium min-w-0 break-words">${escapeHtml(s.name)}</span>
+                <span class="shrink-0 text-right tabular-nums text-slate-500 dark:text-slate-400">${s.status === "active" ? `NT$${formatNum(monthly, 1)} / 月・${next.dateStr ? `${next.dateStr} 扣款` : "待補起始日"}` : s.status === "paused" ? "暫停" : "已退訂"}</span>
+              </button></li>`).join("")}
+          </ul>` : `<p class="px-4 pb-4 text-xs text-slate-400">目前沒有訂閱使用</p>`}
+        </div>`).join("");
+    }
+
+    function findMethod(name) {
+      return state.settings.paymentMethods.find((m) => m.toLowerCase() === name.toLowerCase());
+    }
+
+    // 檢查名稱，不合格時提示並回傳 null
+    function readMethodName(inputId) {
+      const name = document.getElementById(inputId).value.trim();
+      if (!name) {
+        showToast("請輸入付款方式名稱", "warning");
+        return null;
+      }
+      if (name.replace(/\D/g, "").length >= 12) {
+        showToast("請不要填完整卡號，只填末四碼就好", "warning");
+        return null;
+      }
+      return name;
+    }
+
+    function methodOptions(names) {
+      return `<option value="">未指定</option>` + names.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+    }
+
+    function toggleNewMethodInput() {
+      const isNew = document.getElementById("subPaymentMethod").value === NEW_METHOD_VALUE;
+      const input = document.getElementById("subNewPaymentMethod");
+      input.classList.toggle("hidden", !isNew);
+      if (isNew) input.focus();
+    }
+
+    function openMethodModal(mode, name = "") {
+      const used = state.subscriptions.filter((s) => s.paymentMethod === name).length;
+      const isDelete = mode === "delete";
+      const input = document.getElementById("methodNameInput");
+      const select = document.getElementById("methodReplaceSelect");
+      methodEdit = { mode, name };
+      document.getElementById("methodModalTitle").textContent = { add: "新增付款方式", rename: "付款方式改名", delete: `刪除「${name}」` }[mode];
+      document.getElementById("methodModalDesc").textContent = {
+        add: "寫銀行和末四碼就好，不要填完整卡號。",
+        rename: "相關的訂閱和帳單會一起更新。改成已有的名稱時，兩者會合併。",
+        delete: used > 0 ? `有 ${used} 個訂閱使用中，請選擇要改用哪一種。過去的帳單仍會保留原本的名稱。` : "目前沒有訂閱使用。過去的帳單仍會保留原本的名稱。",
+      }[mode];
+      input.classList.toggle("hidden", isDelete);
+      input.value = mode === "rename" ? name : "";
+      select.classList.toggle("hidden", !(isDelete && used > 0));
+      select.innerHTML = methodOptions(state.settings.paymentMethods.filter((m) => m !== name));
+      document.getElementById("methodSubmitBtn").textContent = isDelete ? "刪除" : "儲存";
+      openModal("methodModal");
+      if (!isDelete) input.focus();
+    }
+
+    async function submitMethodForm(e) {
+      e.preventDefault();
+      const { mode, name: oldName } = methodEdit;
+      const methods = state.settings.paymentMethods;
+      let message = "";
+      if (mode === "delete") {
+        const target = document.getElementById("methodReplaceSelect").value;
+        state.subscriptions.forEach((s) => { if (s.paymentMethod === oldName) s.paymentMethod = target; });
+        state.settings.paymentMethods = methods.filter((m) => m !== oldName);
+        message = `已刪除「${oldName}」`;
+      } else {
+        const name = readMethodName("methodNameInput");
+        if (!name) return;
+        const existing = findMethod(name);
+        if (mode === "add") {
+          if (existing) {
+            showToast(`「${existing}」已經存在`, "warning");
+            return;
+          }
+          state.settings.paymentMethods = [...methods, name];
+          message = `已新增「${name}」`;
+        } else {
+          const target = existing && existing !== oldName ? existing : name;
+          [...state.subscriptions, ...state.payments].forEach((x) => { if (x.paymentMethod === oldName) x.paymentMethod = target; });
+          state.settings.paymentMethods = [...new Set(methods.map((m) => (m === oldName ? target : m)))];
+          message = target === existing ? `已合併到「${target}」` : `已改名為「${target}」`;
+        }
+      }
+      closeModal("methodModal");
+      await persistData();
+      renderAll();
+      showToast(message, "success");
     }
 
     function renderCharts() {
@@ -1506,7 +1952,7 @@
           `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`,
           `DTSTART;VALUE=DATE:${ymd}`,
           `RRULE:FREQ=MONTHLY;INTERVAL=${Math.max(1, Number(s.cycleMonths) || 1)}`,
-          `SUMMARY:${s.reimbursable ? "[可報帳] " : ""}${s.name} 扣款約 NT$${formatNum(total)}`,
+          `SUMMARY:${s.reimbursable && isReimbEnabled() ? "[可報帳] " : ""}${s.name} 扣款約 NT$${formatNum(total)}`,
           `DESCRIPTION:週期：${formatCycle(s.cycleMonths)}\\n備註：${s.note || "無"}`,
           "BEGIN:VALARM",
           "ACTION:DISPLAY",
@@ -1542,6 +1988,8 @@
 
     function openSubModal(sub = null) {
       document.getElementById("subForm").reset();
+      document.getElementById("subPaymentMethod").innerHTML =
+        methodOptions(state.settings.paymentMethods) + `<option value="${NEW_METHOD_VALUE}">＋ 新增付款方式…</option>`;
       if (sub) {
         document.getElementById("subModalTitle").textContent = "編輯訂閱項目";
         document.getElementById("subId").value = sub.id;
@@ -1562,10 +2010,11 @@
       } else {
         document.getElementById("subModalTitle").textContent = "新增訂閱項目";
         document.getElementById("subId").value = "";
-        document.getElementById("subOwner").value = state.ui.scope === "lab" ? "lab" : "personal";
-        document.getElementById("subReimbursable").checked = state.ui.scope === "lab";
+        document.getElementById("subOwner").value = getScope() === "lab" ? "lab" : "personal";
+        document.getElementById("subReimbursable").checked = getScope() === "lab";
       }
       document.getElementById("subCustomFxWrap").classList.toggle("hidden", document.getElementById("subFxFeeMode").value !== "custom");
+      toggleNewMethodInput();
       openModal("subModal");
     }
 
@@ -1588,11 +2037,24 @@
       openModal("paymentModal");
     }
 
-    function openConfirmModal(title, message, onOk) {
+    function openConfirmModal(title, message, onOk, { okText = "確定", altText = "", onAlt = null, onCancel = null } = {}) {
       document.getElementById("confirmTitle").textContent = title;
       document.getElementById("confirmMessage").textContent = message;
-      confirmCallback = onOk;
+      document.getElementById("confirmOkBtn").textContent = okText;
+      const altBtn = document.getElementById("confirmAltBtn");
+      altBtn.textContent = altText;
+      altBtn.classList.toggle("hidden", !altText);
+      document.getElementById("confirmCancelBtn").classList.remove("hidden");
+      confirmCallbacks = { ok: onOk, alt: onAlt, cancel: onCancel };
       openModal("confirmModal");
+    }
+
+    // 先關視窗再執行，讓後續動作可以接著開下一個確認視窗
+    function settleConfirm(which) {
+      const cb = confirmCallbacks[which];
+      confirmCallbacks = {};
+      closeModal("confirmModal");
+      if (typeof cb === "function") cb();
     }
 
     function showToast(msg, type = "info") {
@@ -1628,6 +2090,34 @@
       localStorage.setItem(LS_THEME_KEY, next);
       applyTheme();
       if (state.ui.mainTab === "charts") renderCharts();
+    }
+
+    function confirmDeleteSub(sub) {
+      const count = state.payments.filter((p) => p.subscriptionId === sub.id).length;
+      const remove = async () => {
+        state.subscriptions = state.subscriptions.filter((s) => s.id !== sub.id);
+        await persistData();
+        renderAll();
+        showToast(count ? `已刪除「${sub.name}」，保留 ${count} 筆帳單` : `已刪除「${sub.name}」`, "info");
+      };
+      if (count === 0) {
+        openConfirmModal("刪除訂閱", `確定要刪除「${sub.name}」嗎？`, remove);
+      } else if (sub.status === "cancelled") {
+        openConfirmModal("刪除訂閱", `「${sub.name}」有 ${count} 筆實付帳單。刪除訂閱後，帳單仍會保留並計入總額。`, remove, { okText: "刪除訂閱，保留帳單" });
+      } else {
+        openConfirmModal(
+          "刪除訂閱",
+          `「${sub.name}」有 ${count} 筆實付帳單。建議改為「已退訂」，保留完整紀錄；若仍要刪除，帳單會保留並計入總額。`,
+          async () => {
+            const target = state.subscriptions.find((s) => s.id === sub.id);
+            if (target) target.status = "cancelled";
+            await persistData();
+            renderAll();
+            showToast(`「${sub.name}」已改為已退訂`, "success");
+          },
+          { okText: "改為已退訂（建議）", altText: "刪除訂閱，保留帳單", onAlt: remove }
+        );
+      }
     }
 
     function bindEvents() {
@@ -1689,6 +2179,41 @@
         renderAll();
       });
 
+      document.getElementById("enableReimbursementToggle").addEventListener("change", async (e) => {
+        const apply = async (on) => {
+          state.settings.enableReimbursement = on;
+          await persistData();
+          renderAll();
+        };
+        const pending = state.payments.filter(isPendingReimb);
+        if (e.target.checked || pending.length === 0) {
+          apply(e.target.checked);
+          return;
+        }
+        const sum = pending.reduce((acc, p) => acc + payTotal(p), 0);
+        openConfirmModal(
+          "關閉報帳功能",
+          `還有 ${pending.length} 筆、共 NT$${formatNum(Math.round(sum))} 尚未請款，確定要關閉嗎？關閉後這些金額會算進你的支出；紀錄都會保留，重新開啟即可恢復。`,
+          () => apply(false),
+          { okText: "確定關閉", onCancel: syncControls }
+        );
+      });
+
+      document.querySelectorAll(".pay-filter").forEach((b) => b.addEventListener("click", () => {
+        state.ui.payFilter = b.dataset.payFilter;
+        renderPaymentsList();
+      }));
+
+      document.getElementById("markAllReimbursedBtn").addEventListener("click", () => {
+        const ids = new Set(getScopedPayments().filter(isPendingReimb).map((p) => p.id));
+        openConfirmModal("全部標為已報帳", `確定要把 ${ids.size} 筆待核銷帳單都標為已報帳嗎？`, async () => {
+          state.payments.forEach((p) => { if (ids.has(p.id)) p.reimbursed = true; });
+          await persistData();
+          renderAll();
+          showToast(`已將 ${ids.size} 筆標為已報帳`, "success");
+        });
+      });
+
       document.querySelectorAll(".fx-input").forEach((inp) => inp.addEventListener("change", (e) => {
         const v = Number(e.target.value);
         if (v > 0) {
@@ -1707,12 +2232,9 @@
 
       document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => closeModal(b.dataset.closeModal)));
 
-      document.getElementById("confirmCancelBtn").addEventListener("click", () => { confirmCallback = null; closeModal("confirmModal"); });
-      document.getElementById("confirmOkBtn").addEventListener("click", () => {
-        if (typeof confirmCallback === "function") confirmCallback();
-        confirmCallback = null;
-        closeModal("confirmModal");
-      });
+      document.getElementById("confirmCancelBtn").addEventListener("click", () => settleConfirm("cancel"));
+      document.getElementById("confirmAltBtn").addEventListener("click", () => settleConfirm("alt"));
+      document.getElementById("confirmOkBtn").addEventListener("click", () => settleConfirm("ok"));
 
       document.getElementById("subFxFeeMode").addEventListener("change", (e) => {
         document.getElementById("subCustomFxWrap").classList.toggle("hidden", e.target.value !== "custom");
@@ -1721,6 +2243,12 @@
       document.getElementById("subForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const id = document.getElementById("subId").value;
+        let paymentMethod = document.getElementById("subPaymentMethod").value;
+        if (paymentMethod === NEW_METHOD_VALUE) {
+          const name = readMethodName("subNewPaymentMethod");
+          if (!name) return;
+          paymentMethod = findMethod(name) || name;
+        }
         const record = {
           id: id || `sub_${Date.now()}`,
           name: document.getElementById("subName").value.trim(),
@@ -1733,14 +2261,20 @@
           startDate: document.getElementById("subStartDate").value,
           fxFeeMode: document.getElementById("subFxFeeMode").value,
           customFxRate: Number(document.getElementById("subCustomFxRate").value) || 1.5,
-          paymentMethod: document.getElementById("subPaymentMethod").value.trim(),
+          paymentMethod,
           cancelUrl: document.getElementById("subCancelUrl").value.trim(),
           status: document.getElementById("subStatus").value,
           note: document.getElementById("subNote").value.trim(),
         };
+        let mismatched = [];
         if (id) {
           const idx = state.subscriptions.findIndex((s) => s.id === id);
-          if (idx !== -1) state.subscriptions[idx] = record;
+          if (idx !== -1) {
+            if (!!state.subscriptions[idx].reimbursable !== record.reimbursable) {
+              mismatched = state.payments.filter((p) => p.subscriptionId === id && p.reimbursable !== record.reimbursable).map((p) => p.id);
+            }
+            state.subscriptions[idx] = record;
+          }
         } else {
           state.subscriptions.push(record);
         }
@@ -1748,6 +2282,33 @@
         await persistData();
         renderAll();
         showToast(`已儲存「${record.name}」`, "success");
+        if (mismatched.length > 0) {
+          openConfirmModal(
+            "過去的帳單也要改嗎？",
+            `「${record.name}」已改為${record.reimbursable ? "可報帳" : "不可報帳"}。過去 ${mismatched.length} 筆帳單預設維持當時的設定；如果是之前設錯了，可以一併更正。`,
+            async () => {
+              state.payments.forEach((p) => { if (mismatched.includes(p.id)) p.reimbursable = record.reimbursable; });
+              await persistData();
+              renderAll();
+            },
+            { okText: "一併更正", altText: "維持不變" }
+          );
+          document.getElementById("confirmCancelBtn").classList.add("hidden");
+        }
+      });
+
+      document.getElementById("subPaymentMethod").addEventListener("change", toggleNewMethodInput);
+      document.getElementById("addMethodBtn").addEventListener("click", () => openMethodModal("add"));
+      document.getElementById("methodForm").addEventListener("submit", submitMethodForm);
+      document.getElementById("methodList").addEventListener("click", (e) => {
+        const actionBtn = e.target.closest("button[data-method-action]");
+        if (actionBtn) {
+          openMethodModal(actionBtn.dataset.methodAction, actionBtn.dataset.method);
+          return;
+        }
+        const subBtn = e.target.closest("button[data-method-sub]");
+        const sub = subBtn && state.subscriptions.find((s) => s.id === subBtn.dataset.methodSub);
+        if (sub) openSubModal(sub);
       });
 
       document.getElementById("paymentForm").addEventListener("submit", async (e) => {
@@ -1764,6 +2325,9 @@
           actualFxFeeTwd: Number(document.getElementById("payActualFxFeeTwd").value) || 0,
           fxRateUsed: fxVal ? Number(fxVal) : null,
           note: document.getElementById("payNote").value.trim(),
+          reimbursable: isReimbEnabled() && !!sub?.reimbursable,
+          reimbursed: false,
+          paymentMethod: sub?.paymentMethod || "",
         });
         closeModal("paymentModal");
         await persistData();
@@ -1791,12 +2355,7 @@
         if (btn.dataset.subAction === "pay") openPaymentModal(sub.id);
         else if (btn.dataset.subAction === "edit") openSubModal(sub);
         else if (btn.dataset.subAction === "delete") {
-          openConfirmModal("刪除訂閱", `確定要刪除「${sub.name}」嗎？`, async () => {
-            state.subscriptions = state.subscriptions.filter((s) => s.id !== sub.id);
-            await persistData();
-            renderAll();
-            showToast(`已刪除「${sub.name}」`, "info");
-          });
+          confirmDeleteSub(sub);
         }
       };
       ["subTableBody", "subMobileList"].forEach((id) => {
@@ -1805,8 +2364,17 @@
         el.addEventListener("change", handleSubListEvent);
       });
 
-      // 實付紀錄刪除委派
-      const handlePayDelete = (e) => {
+      // 實付紀錄：切換報帳狀態、刪除
+      const handlePayDelete = async (e) => {
+        const reimbBtn = e.target.closest("button[data-pay-reimb]");
+        if (reimbBtn) {
+          const pay = state.payments.find((p) => p.id === reimbBtn.dataset.payReimb);
+          if (!pay) return;
+          pay.reimbursed = !pay.reimbursed;
+          await persistData();
+          renderAll();
+          return;
+        }
         const btn = e.target.closest("button[data-pay-delete]");
         if (!btn) return;
         openConfirmModal("刪除實付紀錄", "確定要刪除這筆帳單紀錄嗎？", async () => {
@@ -1836,6 +2404,15 @@
       document.getElementById("exportJsonBtn").addEventListener("click", exportJson);
       document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
       document.getElementById("exportIcsBtn").addEventListener("click", exportIcs);
+
+      // 同步衝突
+      document.getElementById("conflictUseLocalBtn").addEventListener("click", () => resolveConflict(true));
+      document.getElementById("conflictUseCloudBtn").addEventListener("click", () => resolveConflict(false));
+      document.getElementById("downloadConflictBackupBtn").addEventListener("click", () => {
+        const raw = localStorage.getItem(LS_CONFLICT_BACKUP_KEY);
+        if (raw) downloadFile(JSON.stringify(JSON.parse(raw), null, 2), `subscriptions_conflict_backup_${formatYMD(new Date())}.json`, "application/json");
+      });
+      updateConflictBackupBtn();
     }
 
     // 啟動應用程式
