@@ -184,12 +184,12 @@
     <!-- 4 張 KPI 指標卡 -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">本月實際扣款 (TWD)</span>
+        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">本月扣款 (TWD)</span>
         <div class="mt-2.5 flex items-baseline gap-1">
           <span class="text-sm text-slate-400">NT$</span>
           <span id="kpiThisMonth" class="text-2xl sm:text-3xl font-bold tabular-nums text-slate-900 dark:text-white">0</span>
         </div>
-        <p id="kpiThisMonthSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">已登錄實付 NT$0</p>
+        <p id="kpiThisMonthSub" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">已登錄 NT$0 ＋ 未登錄預估 NT$0</p>
         <p id="kpiThisMonthSplit" class="hidden mt-1 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums"></p>
       </div>
 
@@ -1211,6 +1211,15 @@
       return { date: next, dateStr: formatYMD(next), daysLeft };
     }
 
+    // 該訂閱在指定月份（month 從 0 起算）是否有扣款，不論扣款日是否已過
+    function isBilledInMonth(sub, year, month) {
+      const cycle = Math.max(1, Number(sub.cycleMonths) || 1);
+      const start = parseYMD(sub.startDate);
+      if (!start) return cycle === 1;
+      const diff = (year - start.getFullYear()) * 12 + (month - start.getMonth());
+      return diff >= 0 && diff % cycle === 0;
+    }
+
     function isReimbEnabled() {
       return state.settings.enableReimbursement !== false;
     }
@@ -1263,6 +1272,21 @@
 
     function escapeHtml(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // 只允許 http / https，避免匯入的資料夾帶可執行的連結
+    function safeUrl(url) {
+      try {
+        const u = new URL(url);
+        return ["http:", "https:"].includes(u.protocol) ? u.href : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function cancelLinkHtml(sub, cls) {
+      const url = safeUrl(sub.cancelUrl);
+      return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="${cls}">管理／退訂 ↗</a>` : "";
     }
 
     // ------------------------------------------------------------------------
@@ -1325,10 +1349,13 @@
 
       let monthlyBase = 0;
       let monthlyFx = 0;
-      let estThisMonth = 0;
+      let estThisMonth = 0; // 本月會扣款但尚未登錄帳單的預估金額
       let dueSoon = 0;
       let labMonthly = 0;
       let labThisMonth = 0;
+
+      const isThisMonth = (p) => (p.paidDate || "").startsWith(thisYM);
+      const loggedSubIds = new Set(state.payments.filter(isThisMonth).map((p) => p.subscriptionId));
 
       activeSubs.forEach((s) => {
         const c = calcSub(s);
@@ -1337,7 +1364,7 @@
         if (s.reimbursable) labMonthly += c.monthlyTotalTwd;
 
         const next = getNextBilling(s);
-        if (s.cycleMonths === 1 || (next.dateStr && next.dateStr.startsWith(thisYM))) {
+        if (!loggedSubIds.has(s.id) && isBilledInMonth(s, now.getFullYear(), now.getMonth())) {
           estThisMonth += c.periodTotalTwd;
           if (s.reimbursable) labThisMonth += c.periodTotalTwd;
         }
@@ -1346,18 +1373,21 @@
         }
       });
 
-      const loggedThisMonth = getScopedPayments()
-        .filter((p) => (p.paidDate || "").startsWith(thisYM) && countsInTotal(p))
-        .reduce((acc, p) => acc + payTotal(p), 0);
+      let loggedThisMonth = 0;
+      getScopedPayments().filter((p) => isThisMonth(p) && countsInTotal(p)).forEach((p) => {
+        loggedThisMonth += payTotal(p);
+        if (p.reimbursable === true) labThisMonth += payTotal(p);
+      });
+      const totalThisMonth = loggedThisMonth + estThisMonth;
 
       const monthlyTotal = monthlyBase + monthlyFx;
-      document.getElementById("kpiThisMonth").textContent = formatNum(Math.round(estThisMonth));
-      document.getElementById("kpiThisMonthSub").textContent = `本月已登錄實付 NT$${formatNum(Math.round(loggedThisMonth))}`;
+      document.getElementById("kpiThisMonth").textContent = formatNum(Math.round(totalThisMonth));
+      document.getElementById("kpiThisMonthSub").textContent = `已登錄 NT$${formatNum(Math.round(loggedThisMonth))} ＋ 未登錄預估 NT$${formatNum(Math.round(estThisMonth))}`;
       document.getElementById("kpiMonthlyAvg").textContent = formatNum(monthlyTotal, 1);
       document.getElementById("kpiMonthlyAvgSub").textContent = `基礎 NT$${formatNum(monthlyBase, 1)} + 預估手續費 NT$${formatNum(monthlyFx, 1)}`;
       document.getElementById("kpiYearlyEst").textContent = formatNum(Math.round(monthlyTotal * 12));
       document.getElementById("kpiActiveCount").textContent = `計入 ${activeSubs.length} 筆啟用中訂閱`;
-      setSplit("kpiThisMonthSplit", estThisMonth - labThisMonth, labThisMonth);
+      setSplit("kpiThisMonthSplit", totalThisMonth - labThisMonth, labThisMonth);
       setSplit("kpiMonthlyAvgSplit", monthlyTotal - labMonthly, labMonthly);
       setSplit("kpiYearlyEstSplit", (monthlyTotal - labMonthly) * 12, labMonthly * 12);
       document.getElementById("kpiDueSoon").textContent = dueSoon;
@@ -1456,6 +1486,7 @@
               <div class="inline-flex items-center gap-1">
                 <button type="button" data-sub-action="pay" data-id="${s.id}" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100">＋記實付</button>
                 <button type="button" data-sub-action="edit" data-id="${s.id}" class="px-2 py-1 text-[11px] font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">編輯</button>
+                ${cancelLinkHtml(s, "px-2 py-1 text-[11px] font-medium rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40")}
                 <button type="button" data-sub-action="delete" data-id="${s.id}" class="px-2 py-1 text-[11px] font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40">刪除</button>
               </div>
             </td>
@@ -1495,6 +1526,7 @@
             <div class="flex items-center justify-end gap-2 pt-1">
               <button type="button" data-sub-action="pay" data-id="${s.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">＋記實付</button>
               <button type="button" data-sub-action="edit" data-id="${s.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700">編輯</button>
+              ${cancelLinkHtml(s, "px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400")}
               <button type="button" data-sub-action="delete" data-id="${s.id}" class="px-2.5 py-1 text-xs font-medium rounded-lg text-rose-600">刪除</button>
             </div>
           </div>
@@ -1804,26 +1836,11 @@
 
       subs.forEach((s) => {
         const c = calcSub(s);
-        if (s.cycleMonths === 1) {
-          for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 12; i++) {
+          const d = new Date(baseY, baseM + i, 1);
+          if (isBilledInMonth(s, d.getFullYear(), d.getMonth())) {
             mBase[i] += c.baseTwd;
             mFx[i] += c.includedFxFeeTwd;
-          }
-        } else if (s.startDate) {
-          const next = getNextBilling(s);
-          if (next.date) {
-            let cur = new Date(next.date.getTime());
-            const endWin = new Date(baseY, baseM + 12, 0);
-            let step = 0;
-            while (cur <= endWin && step < 24) {
-              const idx = (cur.getFullYear() - baseY) * 12 + (cur.getMonth() - baseM);
-              if (idx >= 0 && idx < 12) {
-                mBase[idx] += c.baseTwd;
-                mFx[idx] += c.includedFxFeeTwd;
-              }
-              step++;
-              cur = addMonthsSafe(next.date, s.cycleMonths * step);
-            }
           }
         }
       });
@@ -2249,6 +2266,12 @@
           if (!name) return;
           paymentMethod = findMethod(name) || name;
         }
+        const cancelUrl = document.getElementById("subCancelUrl").value.trim();
+        if (cancelUrl && !safeUrl(cancelUrl)) {
+          showToast("退訂 / 管理連結請填 http:// 或 https:// 開頭的網址", "warning");
+          return;
+        }
+        const customFxRate = document.getElementById("subCustomFxRate").value;
         const record = {
           id: id || `sub_${Date.now()}`,
           name: document.getElementById("subName").value.trim(),
@@ -2260,9 +2283,9 @@
           cycleMonths: Math.max(1, Number(document.getElementById("subCycleMonths").value) || 1),
           startDate: document.getElementById("subStartDate").value,
           fxFeeMode: document.getElementById("subFxFeeMode").value,
-          customFxRate: Number(document.getElementById("subCustomFxRate").value) || 1.5,
+          customFxRate: customFxRate === "" ? 1.5 : Number(customFxRate),
           paymentMethod,
-          cancelUrl: document.getElementById("subCancelUrl").value.trim(),
+          cancelUrl,
           status: document.getElementById("subStatus").value,
           note: document.getElementById("subNote").value.trim(),
         };
